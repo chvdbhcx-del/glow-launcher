@@ -100,18 +100,17 @@ class GlowSheet(private val activity: Activity) {
         body.addView(View(activity), LinearLayout.LayoutParams(1, dp(16)))
     }
 
-    /** A line of text with a leading glyph, for short how-to lists. */
-    fun point(glyph: String, text: CharSequence): GlowSheet = apply {
+    /** A line of text with a leading Glow line icon, for short how-to lists. */
+    fun point(@androidx.annotation.DrawableRes icon: Int, text: CharSequence): GlowSheet = apply {
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(6), 0, dp(6))
         }
-        row.addView(TextView(activity).apply {
-            this.text = glyph
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            gravity = Gravity.CENTER
+        row.addView(android.widget.ImageView(activity).apply {
+            setImageResource(icon)
+            imageTintList = ColorStateList.valueOf(Color.WHITE)
+            scaleType = android.widget.ImageView.ScaleType.CENTER
             background = GradientDrawable().apply {
                 cornerRadius = dp(12).toFloat()
                 setColor(Color.argb(40, 255, 255, 255))
@@ -181,6 +180,26 @@ class GlowSheet(private val activity: Activity) {
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(CHOICE_HEIGHT_DP)).apply {
                 bottomMargin = dp(10)
             },
+        )
+    }
+
+    /** A quiet text-only action under the choices (skip, restore, learn more). */
+    fun link(label: CharSequence, onClick: () -> Unit): GlowSheet = apply {
+        body.addView(
+            TextView(activity).apply {
+                text = label
+                setTextColor(Color.argb(200, 255, 255, 255))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                gravity = Gravity.CENTER
+                minHeight = dp(48)
+                background = RippleDrawable(ColorStateList.valueOf(Color.argb(40, 255, 255, 255)), null, null)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { onClick() }
+                GlowGlass.asButton(this)
+            },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
         )
     }
 

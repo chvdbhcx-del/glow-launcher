@@ -55,6 +55,7 @@ jobs:
         if: always()
         run: |
           ls -la screens || exit 0
+          find screens -type f -empty -delete
           NAME="ux-cycle-${{ github.run_number }}"
           gh release create "$NAME" screens/* --prerelease \
             --target "$GITHUB_SHA" --title "UX cycle ${{ github.run_number }}" \
