@@ -47,6 +47,7 @@ home() { adb shell input keyevent KEYCODE_HOME; sleep "${1:-2}"; }
 
 adb install -r glow.apk
 adb shell cmd package set-home-activity "$PKG/app.lawnchair.LawnchairLauncher"
+adb shell cmd role add-role-holder android.app.role.HOME "$PKG" 0 || true
 adb shell svc power stayon true
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
@@ -110,27 +111,41 @@ shot 04b-swipe-down 2
 home
 
 # Edit mode
+edit_menu() {
+  home
+  adb shell input swipe $((W / 2)) $((H * 30 / 100)) $((W / 2)) $((H * 30 / 100)) 1500
+  sleep 2
+  tap_text "Edit" || adb shell input tap $((W * 13 / 100)) $((H * 65 / 1000))
+  sleep 1
+}
 adb shell input swipe $((W / 2)) $((H * 30 / 100)) $((W / 2)) $((H * 30 / 100)) 1500
 shot 05-long-press 3
 tap_text "Edit" || adb shell input tap $((W * 13 / 100)) $((H * 65 / 1000))
 shot 06-edit-menu 2
 tap_text "Customize" && shot 06b-customize 3
-back
-tap_text "Edit" || adb shell input tap $((W * 13 / 100)) $((H * 65 / 1000))
-sleep 1
+SUB=1 tap_text "Shape" && shot 06c-customize-shape 2
+SUB=1 tap_text "Grid" && shot 06d-customize-grid 2
+back; home
+edit_menu
 tap_text "Add Widget" && shot 07-widgets 4
 adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 30 / 100)) 400
 shot 07b-widgets-scrolled 2
-back; back; back
+back; back
+edit_menu
+SUB=1 tap_text "Themes" && shot 11-themes 4
+adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 30 / 100)) 400
+shot 11b-themes-scrolled 2
+back; back
+# "Widgets" from an app's menu (bottom sheet)
+for app in Chrome Gmail Photos; do
+  if long_text "$app"; then tap_text "Widgets" && shot 13-app-widgets 3; back; break; fi
+done
+# Remove confirmation from the "−" badge in edit mode
 home
-
-adb shell am start -n "$PKG/app.lawnchair.ui.wallpaper.GlowThemesActivity"
-shot 11-themes 4
-back
-adb shell am start -n "$PKG/app.lawnchair.ui.wallpaper.GlowWallpaperActivity"
-shot 12-wallpapers 4
-back
-home
+adb shell input swipe $((W / 2)) $((H * 30 / 100)) $((W / 2)) $((H * 30 / 100)) 1500
+sleep 2
+SUB=1 tap_text "Remove Photos" && shot 14-remove-confirm 2
+back; back; home
 
 adb shell am start -n "$PKG/app.lawnchair.ui.preferences.PreferenceActivity"
 shot 08-settings 5

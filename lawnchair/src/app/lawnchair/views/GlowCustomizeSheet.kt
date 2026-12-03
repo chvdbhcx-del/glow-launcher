@@ -80,7 +80,7 @@ class GlowCustomizeSheet(private val launcher: Launcher) {
             background = GradientDrawable().apply {
                 val r = dp(28).toFloat()
                 cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                setColor(if (canBlur) Color.argb(160, 34, 30, 44) else Color.argb(242, 34, 30, 44))
+                setColor(if (canBlur) Color.argb(214, 34, 30, 44) else Color.argb(242, 34, 30, 44))
                 setStroke(dp(1).coerceAtLeast(1), Color.argb(36, 255, 255, 255))
             }
         }

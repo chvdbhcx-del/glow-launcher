@@ -1036,7 +1036,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
             val byTitle = compareBy<AppInfo> { it.title?.toString()?.lowercase(Locale.getDefault()) ?: "" }
             val result = mutableListOf<Category>()
 
-            recentlyAdded(pm, libraryUnique(apps)).takeIf { it.isNotEmpty() }?.let {
+            recentlyAdded(pm, libraryUnique(apps), context.packageName).takeIf { it.isNotEmpty() }?.let {
                 result += Category("recent", context.getString(R.string.glow_library_recent), it)
             }
             groups.filterKeys { it != GlowCategoryRules.OTHER }
@@ -1089,10 +1089,12 @@ class GlowAppLibraryView @JvmOverloads constructor(
             }
         }
 
-        private fun recentlyAdded(pm: PackageManager, apps: List<AppInfo>): List<AppInfo> {
+        private fun recentlyAdded(pm: PackageManager, apps: List<AppInfo>, ownPackage: String): List<AppInfo> {
             val now = System.currentTimeMillis()
             return apps.mapNotNull { app ->
                 val pkg = app.targetPackage ?: return@mapNotNull null
+                // Glow itself is always "new" right after it is installed; it is not news
+                if (pkg == ownPackage) return@mapNotNull null
                 val installed = installCache.getOrPut(pkg) {
                     runCatching { pm.getPackageInfo(pkg, 0).firstInstallTime }.getOrDefault(0L)
                 }
