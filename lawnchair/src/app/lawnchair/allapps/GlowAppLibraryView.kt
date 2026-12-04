@@ -314,13 +314,15 @@ class GlowAppLibraryView @JvmOverloads constructor(
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0x66000000)
-            minHeight = dp(GlowGlass.MIN_TOUCH_DP - 18)
+            // 44dp tall so the name is a comfortable target (it was 30dp); the text stays
+            // centred, close to the tile
+            minHeight = dp(GlowGlass.MIN_TOUCH_DP - 4)
             setOnClickListener { openCategory(category, square) }
             contentDescription = context.getString(R.string.glow_library_open_named, category.label, apps.size)
             GlowGlass.asHeading(this)
             GlowGlass.asButton(this)
         }, LinearLayout.LayoutParams(tileSize, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(6)
+            topMargin = dp(0)
         })
         return column
     }

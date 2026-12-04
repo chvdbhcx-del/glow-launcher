@@ -292,14 +292,14 @@
     <string name="icon_shape_cylinder">Цилиндр</string>
     <string name="icon_shape_diamond">Алмаз</string>
     <string name="icon_shape_egg">Яйцо</string>
-    <string name="icon_shape_cupertino">iOS</string>
+    <string name="icon_shape_cupertino">Скруглённая</string>
     <string name="icon_shape_octagon">Восьмиугольник</string>
     <string name="icon_shape_hexagon">Шестиугольник</string>
     <string name="icon_shape_sammy">Из OneUI</string>
-    <string name="icon_shape_rounded_square">Скруглённый квадрат</string>
+    <string name="icon_shape_rounded_square">Мягкий квадрат</string>
     <string name="icon_shape_sharp_square">Острый квадрат</string>
-    <string name="icon_shape_square">Квадратный</string>
-    <string name="icon_shape_squircle">Квадратный круг</string>
+    <string name="icon_shape_square">Квадрат</string>
+    <string name="icon_shape_squircle">Сквиркл</string>
     <string name="icon_shape_teardrop">Капля</string>
     <!-- Icon shapes (Material 3 Expressive) -->
     <string name="icon_shape_very_sunny">Очень солнечно</string>
