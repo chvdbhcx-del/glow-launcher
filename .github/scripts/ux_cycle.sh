@@ -124,12 +124,12 @@ SUB=1 tap_text "Shape" && shot 06c-customize-shape 2
 SUB=1 tap_text "Grid" && shot 06d-customize-grid 2
 back; home
 edit_menu
-tap_text "Add Widget" && shot 07-widgets 4
+tap_text "Add widget" && shot 07-widgets 4
 adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 30 / 100)) 400
 shot 07b-widgets-scrolled 2
 back; back
 edit_menu
-SUB=1 tap_text "Themes" && shot 11-themes 4
+SUB=1 tap_text "Wallpaper" && shot 11-themes 4
 adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 30 / 100)) 400
 shot 11b-themes-scrolled 2
 back; back
