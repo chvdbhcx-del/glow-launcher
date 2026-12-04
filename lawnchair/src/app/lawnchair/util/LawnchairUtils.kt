@@ -31,6 +31,7 @@ import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
@@ -152,6 +153,14 @@ fun overrideAllAppsTextColor(textView: TextView) {
     val context = textView.context
     val luminance = getAllAppsBaseColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context)).luminance
     val opacity = PreferenceManager.getInstance(context).drawerOpacity.get()
+    // Glow: the library glass is dark violet unless a custom drawer colour is picked, so app
+    // names are white there (the light theme's dark grey read poorly in search results)
+    val glowGlass = PreferenceManager2.getInstance(context).appDrawerBackgroundColor.firstCached()
+        .colorPreferenceEntry.lightColor.invoke(context) == 0
+    if (glowGlass || luminance < 0.5f) {
+        textView.setTextColor(Color.WHITE)
+        return
+    }
     if (luminance > 0.5f || opacity <= 0.3f) {
         textView.setTextColor(Themes.getAttrColor(context, R.attr.allAppsAlternateTextColor))
     }

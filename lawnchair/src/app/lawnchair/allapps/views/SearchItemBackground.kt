@@ -6,7 +6,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
-import app.lawnchair.theme.color.tokens.ColorTokens
 import com.android.launcher3.R
 import com.android.systemui.shared.system.BlurUtils
 import com.android.systemui.util.dpToPx
@@ -25,20 +24,11 @@ class SearchItemBackground(
     private val tmpRect = RectF()
 
     val supportBlur = BlurUtils.supportsBlursOnWindows()
-    val focusHighlight = if (supportBlur) {
-        ColorTokens.FocusHighlightBlur.resolveColor(context)
-    } else {
-        ColorTokens.FocusHighlight.resolveColor(context)
-    }
-    val groupHighlight = if (showBackground) {
-        if (supportBlur) {
-            ColorTokens.GroupHighlightBlur.resolveColor(context)
-        } else {
-            ColorTokens.GroupHighlight.resolveColor(context)
-        }
-    } else {
-        0
-    }
+
+    // Glow: results sit on the dark App Library glass; the theme's light surface made grey
+    // cards with dark text there. Frosted white tints keep the white text readable.
+    val focusHighlight = 0x33FFFFFF
+    val groupHighlight = if (showBackground) 0x1FFFFFFF else 0
 
     val cornerRadii: FloatArray
 
