@@ -241,7 +241,7 @@ class GlowEditOverlay @JvmOverloads constructor(
                 TextView(context).apply {
                     setText(label)
                     setTextColor(Color.WHITE)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BODY)
                     maxLines = 1
                 },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),

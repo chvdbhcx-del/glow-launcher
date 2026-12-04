@@ -306,7 +306,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
         column.addView(TextView(context).apply {
             text = category.label
             setTextColor(GlowGlass.ON_GLASS)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.LABEL)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             letterSpacing = 0.01f
             includeFontPadding = false
@@ -431,7 +431,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
         card.addView(TextView(context).apply {
             text = category.label
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.SHEET_TITLE)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(4), 0, 0, dp(12))
             GlowGlass.asHeading(this)
@@ -565,7 +565,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
         // One slot is about 15dp; with Latin and Cyrillic names there can be ~60 letters,
         // so the strip is condensed with dots when they don't fit (like iOS)
         val stripHeight = height - dp(GlowGlass.MIN_TOUCH_DP + 4) - bottomInset - dp(24)
-        val entries = GlowCategoryRules.condensedIndex(sections.keys.toList(), (stripHeight / dp(15)).coerceAtLeast(3))
+        val entries = GlowCategoryRules.condensedIndex(sections.keys.toList(), (stripHeight / dp(18)).coerceAtLeast(3))
         val letters = entries.map { it.second }
         val bubble = TextView(context).apply {
             setTextColor(Color.WHITE)
@@ -584,7 +584,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
                 addView(TextView(context).apply {
                     text = label
                     setTextColor(Color.argb(230, 255, 255, 255))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.CAPTION)
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
                     includeFontPadding = false
@@ -675,7 +675,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
             } else if (viewType == 0) {
                 TextView(context).apply {
                     setTextColor(Color.argb(220, 255, 255, 255))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BUTTON)
                     typeface = Typeface.DEFAULT_BOLD
                     setPadding(dp(SIDE_PADDING_DP + 4), dp(14), 0, dp(4))
                     setShadowLayer(dp(2).toFloat(), 0f, dp(1).toFloat(), 0x66000000)
@@ -734,7 +734,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
         }, LinearLayout.LayoutParams(dp(42), dp(42)))
         row.addView(TextView(context).apply {
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BODY)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO

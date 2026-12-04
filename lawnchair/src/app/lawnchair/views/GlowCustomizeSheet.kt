@@ -103,7 +103,7 @@ class GlowCustomizeSheet(private val launcher: Launcher) {
             TextView(context).apply {
                 setText(R.string.glow_customize)
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.SHEET_TITLE)
                 typeface = Typeface.DEFAULT_BOLD
             },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -128,7 +128,7 @@ class GlowCustomizeSheet(private val launcher: Launcher) {
             val tab = TextView(context).apply {
                 setText(label)
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.LABEL)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 gravity = Gravity.CENTER
                 maxLines = 1
@@ -140,9 +140,9 @@ class GlowCustomizeSheet(private val launcher: Launcher) {
                 GlowGlass.asButton(this)
             }
             tabs += tab
-            tabRow.addView(tab, LinearLayout.LayoutParams(0, dp(42), 1f))
+            tabRow.addView(tab, LinearLayout.LayoutParams(0, dp(GlowGlass.MIN_TOUCH_DP - 4), 1f))
         }
-        root.addView(tabRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
+        root.addView(tabRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(GlowGlass.MIN_TOUCH_DP + 2)))
         root.addView(
             content,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(SHEET_CONTENT_HEIGHT))
@@ -435,7 +435,7 @@ class GlowCustomizeSheet(private val launcher: Launcher) {
             TextView(context).apply {
                 text = label
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.CAPTION)
                 gravity = Gravity.CENTER
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END

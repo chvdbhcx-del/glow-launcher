@@ -84,7 +84,7 @@ class GlowSheet(private val activity: Activity) {
         body.addView(TextView(activity).apply {
             this.text = text
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.SHEET_TITLE)
             typeface = Typeface.DEFAULT_BOLD
             GlowGlass.asHeading(this)
         })
@@ -92,7 +92,7 @@ class GlowSheet(private val activity: Activity) {
             body.addView(TextView(activity).apply {
                 this.text = subtitle
                 setTextColor(Color.argb(180, 255, 255, 255))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.SUBTITLE)
                 setLineSpacing(0f, 1.15f)
                 setPadding(0, dp(4), 0, 0)
             })
@@ -120,7 +120,7 @@ class GlowSheet(private val activity: Activity) {
         row.addView(TextView(activity).apply {
             this.text = text
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BUTTON)
             setLineSpacing(0f, 1.1f)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         body.addView(row)
@@ -146,7 +146,7 @@ class GlowSheet(private val activity: Activity) {
                 compoundDrawablePadding = dp(14)
             }
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BUTTON)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
             if (primary) gravity = Gravity.CENTER
@@ -189,7 +189,7 @@ class GlowSheet(private val activity: Activity) {
             TextView(activity).apply {
                 text = label
                 setTextColor(Color.argb(200, 255, 255, 255))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.SUBTITLE)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 gravity = Gravity.CENTER
                 minHeight = dp(48)
@@ -216,7 +216,7 @@ class GlowSheet(private val activity: Activity) {
         row.addView(TextView(activity).apply {
             text = label
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BODY)
             setPadding(dp(16), 0, 0, 0)
         })
         body.addView(row)

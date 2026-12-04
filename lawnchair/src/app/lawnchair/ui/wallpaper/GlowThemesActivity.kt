@@ -82,7 +82,7 @@ class GlowThemesActivity : Activity() {
         root.addView(TextView(this).apply {
             setText(R.string.glow_wallpaper_and_themes)
             setTextColor(GlowWallpaperTarget.TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.PAGE_TITLE)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(20), dp(20), dp(20), dp(12))
         })
@@ -95,7 +95,7 @@ class GlowThemesActivity : Activity() {
     private fun outlinedButton(@StringRes label: Int, onClick: () -> Unit) = TextView(this).apply {
         setText(label)
         setTextColor(ACCENT)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BODY)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
         background = GradientDrawable().apply {
@@ -157,7 +157,7 @@ class GlowThemesActivity : Activity() {
         row.addView(TextView(this).apply {
             setText(theme.name)
             setTextColor(GlowWallpaperTarget.TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.HEADLINE)
             typeface = Typeface.DEFAULT_BOLD
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         // The look in use says so instead of offering "Apply" again (tapping it re-applies,
@@ -166,7 +166,7 @@ class GlowThemesActivity : Activity() {
         row.addView(TextView(this).apply {
             setText(if (current) R.string.glow_theme_current else R.string.glow_theme_apply)
             setTextColor(if (current) ACCENT else Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BUTTON)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(dp(24), 0, dp(24), 0)

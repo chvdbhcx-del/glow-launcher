@@ -71,6 +71,29 @@ object GlowGlass {
      * Glow motion tokens. Everything that opens uses [ENTER] (fast start, long soft
      * landing), everything that closes uses [EXIT]; small pop-ups get [POP].
      */
+    /**
+     * Glow's type scale (sp). Every Glow surface picks from these instead of its own
+     * in-between sizes (14.5, 15.5, 16.5, 21…), so the same role reads the same everywhere.
+     */
+    object Type {
+        /** Page titles (Wallpapers, Wallpaper & themes), like the settings' large title. */
+        const val PAGE_TITLE = 28f
+        /** Sheet and overlay titles (Customize, Move to folder, a library category). */
+        const val SHEET_TITLE = 22f
+        /** Card titles (theme names). */
+        const val HEADLINE = 18f
+        /** List rows, menu items, plain sentences. */
+        const val BODY = 16f
+        /** Buttons, chips and sheet choices. */
+        const val BUTTON = 15f
+        /** Secondary lines under a title, quiet links. */
+        const val SUBTITLE = 14f
+        /** Tabs, tile labels, section letters. */
+        const val LABEL = 13f
+        /** Small captions under previews, the A–Z index. */
+        const val CAPTION = 12f
+    }
+
     object Motion {
         const val SHORT = 180L
         const val MEDIUM = 280L
