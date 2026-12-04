@@ -108,6 +108,11 @@
             launcher:packageName="com.android.vending" />
         <favorite launcher:uri="#Intent;action=android.intent.action.MAIN;category=android.intent.category.APP_MARKET;end" />
         <favorite launcher:uri="market://details?id=com.android.launcher" />
+        <!-- Glow: no store on the device (emulators, de-Googled phones): no hole in the row -->
+        <favorite launcher:uri="#Intent;action=android.intent.action.MAIN;category=android.intent.category.APP_FILES;end" />
+        <favorite
+            launcher:className="com.android.deskclock.DeskClock"
+            launcher:packageName="com.google.android.deskclock" />
     </resolve>
 
     <!-- Glow: everything on the first page, row above the Google folder -->
@@ -128,6 +133,16 @@
         <favorite launcher:uri="#Intent;type=images/*;end" />
     </resolve>
 
+    <!-- Glow: the third slot of the row was always empty, leaving a hole in the grid -->
+    <resolve
+        launcher:screen="0"
+        launcher:x="2"
+        launcher:y="-2" >
+        <favorite launcher:uri="#Intent;action=android.intent.action.MAIN;category=android.intent.category.APP_CALENDAR;end" />
+        <favorite
+            launcher:className="com.android.deskclock.DeskClock"
+            launcher:packageName="com.google.android.deskclock" />
+    </resolve>
     <resolve
         launcher:screen="0"
         launcher:x="3"

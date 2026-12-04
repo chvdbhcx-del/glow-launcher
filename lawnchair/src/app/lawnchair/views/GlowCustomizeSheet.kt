@@ -18,6 +18,7 @@ package app.lawnchair.views
 
 import android.app.Dialog
 import android.content.Context
+import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -28,6 +29,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
@@ -80,7 +82,7 @@ class GlowCustomizeSheet(private val launcher: Launcher) {
             background = GradientDrawable().apply {
                 val r = dp(28).toFloat()
                 cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                setColor(if (canBlur) Color.argb(160, 34, 30, 44) else Color.argb(242, 34, 30, 44))
+                setColor(GlowGlass.sheetColor(canBlur))
                 setStroke(dp(1).coerceAtLeast(1), Color.argb(36, 255, 255, 255))
             }
         }
@@ -101,7 +103,7 @@ class GlowCustomizeSheet(private val launcher: Launcher) {
             TextView(context).apply {
                 setText(R.string.glow_customize)
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.SHEET_TITLE)
                 typeface = Typeface.DEFAULT_BOLD
             },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -126,7 +128,7 @@ class GlowCustomizeSheet(private val launcher: Launcher) {
             val tab = TextView(context).apply {
                 setText(label)
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.LABEL)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 gravity = Gravity.CENTER
                 maxLines = 1
@@ -138,9 +140,9 @@ class GlowCustomizeSheet(private val launcher: Launcher) {
                 GlowGlass.asButton(this)
             }
             tabs += tab
-            tabRow.addView(tab, LinearLayout.LayoutParams(0, dp(42), 1f))
+            tabRow.addView(tab, LinearLayout.LayoutParams(0, dp(GlowGlass.MIN_TOUCH_DP - 4), 1f))
         }
-        root.addView(tabRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
+        root.addView(tabRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(GlowGlass.MIN_TOUCH_DP + 2)))
         root.addView(
             content,
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(SHEET_CONTENT_HEIGHT))
@@ -250,7 +252,31 @@ class GlowCustomizeSheet(private val launcher: Launcher) {
             options += option
             row.addView(option)
         }
+        // Without this the tab is a single "System icons" tile and gives no hint where
+        // other styles come from: open the store's icon pack search
+        val more = ImageView(context).apply {
+            setImageResource(R.drawable.ic_glow_add)
+            scaleType = ImageView.ScaleType.CENTER
+        }
+        row.addView(option(more, launcher.getString(R.string.glow_more_icon_packs), selected = false).apply {
+            setOnClickListener { openIconPackStore() }
+        })
         return scroller(row)
+    }
+
+    private fun openIconPackStore() {
+        val query = Uri.encode("icon pack")
+        val intents = listOf(
+            Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=$query&c=apps")),
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/search?q=$query&c=apps")),
+        )
+        for (intent in intents) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { launcher.startActivity(intent) }.isSuccess) {
+                dismiss()
+                return
+            }
+        }
     }
 
     private fun shapePage(): View {
@@ -409,7 +435,7 @@ class GlowCustomizeSheet(private val launcher: Launcher) {
             TextView(context).apply {
                 text = label
                 setTextColor(Color.WHITE)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.CAPTION)
                 gravity = Gravity.CENTER
                 maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END

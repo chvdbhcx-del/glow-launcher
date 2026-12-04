@@ -1625,6 +1625,11 @@ public class DeviceProfile {
             folderChildDrawablePaddingPx = getNormalizedFolderChildDrawablePaddingPx(textHeight);
         }
 
+        // Glow: the footer holds the folder's name field; scaled with the grid it shrank to
+        // ~25dp, which cramped the title against the icons and made renaming a tiny target
+        folderFooterHeightPx = Math.max(folderFooterHeightPx,
+                pxFromDp(48, res.getDisplayMetrics()));
+
         folderLabelTextSizePx *= mTextFactors.getIconFolderTextSizeFactor();
         folderChildTextSizePx *= mTextFactors.getIconFolderTextSizeFactor();
     }

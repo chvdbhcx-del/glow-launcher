@@ -306,7 +306,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
         column.addView(TextView(context).apply {
             text = category.label
             setTextColor(GlowGlass.ON_GLASS)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.LABEL)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             letterSpacing = 0.01f
             includeFontPadding = false
@@ -314,13 +314,15 @@ class GlowAppLibraryView @JvmOverloads constructor(
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), 0x66000000)
-            minHeight = dp(GlowGlass.MIN_TOUCH_DP - 18)
+            // 44dp tall so the name is a comfortable target (it was 30dp); the text stays
+            // centred, close to the tile
+            minHeight = dp(GlowGlass.MIN_TOUCH_DP - 4)
             setOnClickListener { openCategory(category, square) }
             contentDescription = context.getString(R.string.glow_library_open_named, category.label, apps.size)
             GlowGlass.asHeading(this)
             GlowGlass.asButton(this)
         }, LinearLayout.LayoutParams(tileSize, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(6)
+            topMargin = dp(0)
         })
         return column
     }
@@ -429,7 +431,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
         card.addView(TextView(context).apply {
             text = category.label
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.SHEET_TITLE)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(4), 0, 0, dp(12))
             GlowGlass.asHeading(this)
@@ -563,7 +565,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
         // One slot is about 15dp; with Latin and Cyrillic names there can be ~60 letters,
         // so the strip is condensed with dots when they don't fit (like iOS)
         val stripHeight = height - dp(GlowGlass.MIN_TOUCH_DP + 4) - bottomInset - dp(24)
-        val entries = GlowCategoryRules.condensedIndex(sections.keys.toList(), (stripHeight / dp(15)).coerceAtLeast(3))
+        val entries = GlowCategoryRules.condensedIndex(sections.keys.toList(), (stripHeight / dp(18)).coerceAtLeast(3))
         val letters = entries.map { it.second }
         val bubble = TextView(context).apply {
             setTextColor(Color.WHITE)
@@ -582,14 +584,15 @@ class GlowAppLibraryView @JvmOverloads constructor(
                 addView(TextView(context).apply {
                     text = label
                     setTextColor(Color.argb(230, 255, 255, 255))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.CAPTION)
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER
                     includeFontPadding = false
                     setShadowLayer(dp(2).toFloat(), 0f, 0f, 0x88000000.toInt())
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(1)
-                    bottomMargin = dp(1)
+                    // A little air between letters: easier to aim at, reads less like a smear
+                    topMargin = dp(2)
+                    bottomMargin = dp(2)
                 })
             }
             var lastJump = -1
@@ -672,7 +675,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
             } else if (viewType == 0) {
                 TextView(context).apply {
                     setTextColor(Color.argb(220, 255, 255, 255))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BUTTON)
                     typeface = Typeface.DEFAULT_BOLD
                     setPadding(dp(SIDE_PADDING_DP + 4), dp(14), 0, dp(4))
                     setShadowLayer(dp(2).toFloat(), 0f, dp(1).toFloat(), 0x66000000)
@@ -719,6 +722,8 @@ class GlowAppLibraryView @JvmOverloads constructor(
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false
+            clipToPadding = false
             minimumHeight = dp(GlowGlass.MIN_TOUCH_DP + 8)
             setPadding(dp(SIDE_PADDING_DP + 4), dp(6), dp(INDEX_WIDTH_DP), dp(6))
         }
@@ -729,7 +734,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
         }, LinearLayout.LayoutParams(dp(42), dp(42)))
         row.addView(TextView(context).apply {
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BODY)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -749,21 +754,19 @@ class GlowAppLibraryView @JvmOverloads constructor(
         val holder = row.getChildAt(0) as FrameLayout
         holder.removeAllViews()
         val icon = LayoutInflater.from(context)
-            .inflate(R.layout.all_apps_icon, holder, false) as BubbleTextView
+            .inflate(R.layout.glow_list_icon, holder, false) as BubbleTextView
         icon.applyFromApplicationInfo(app)
         icon.setTextVisibility(false)
+        // No vertical centring: it reserves room for the hidden label and lifts the icon
         icon.setCenterVertically(false)
         icon.compoundDrawablePadding = 0
         icon.setPadding(0, 0, 0, 0)
         icon.isClickable = false
         icon.isLongClickable = false
         icon.isFocusable = false
-        val size = icon.iconSize.takeIf { it > 0 } ?: dp(42)
-        icon.pivotX = 0f
-        icon.pivotY = 0f
-        icon.scaleX = dp(42).toFloat() / size
-        icon.scaleY = icon.scaleX
-        holder.addView(icon, LayoutParams(size, size))
+        // The layout draws the icon at 42dp itself (view scaling was ignored and showed
+        // full-size icons that touched each other)
+        holder.addView(icon, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         (row.getChildAt(1) as TextView).text = app.title
     }
 
@@ -1036,7 +1039,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
             val byTitle = compareBy<AppInfo> { it.title?.toString()?.lowercase(Locale.getDefault()) ?: "" }
             val result = mutableListOf<Category>()
 
-            recentlyAdded(pm, libraryUnique(apps)).takeIf { it.isNotEmpty() }?.let {
+            recentlyAdded(pm, libraryUnique(apps), context.packageName).takeIf { it.isNotEmpty() }?.let {
                 result += Category("recent", context.getString(R.string.glow_library_recent), it)
             }
             groups.filterKeys { it != GlowCategoryRules.OTHER }
@@ -1089,10 +1092,12 @@ class GlowAppLibraryView @JvmOverloads constructor(
             }
         }
 
-        private fun recentlyAdded(pm: PackageManager, apps: List<AppInfo>): List<AppInfo> {
+        private fun recentlyAdded(pm: PackageManager, apps: List<AppInfo>, ownPackage: String): List<AppInfo> {
             val now = System.currentTimeMillis()
             return apps.mapNotNull { app ->
                 val pkg = app.targetPackage ?: return@mapNotNull null
+                // Glow itself is always "new" right after it is installed; it is not news
+                if (pkg == ownPackage) return@mapNotNull null
                 val installed = installCache.getOrPut(pkg) {
                     runCatching { pm.getPackageInfo(pkg, 0).firstInstallTime }.getOrDefault(0L)
                 }

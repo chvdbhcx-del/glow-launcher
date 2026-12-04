@@ -26,7 +26,7 @@ fun WarningPreference(
     text: String,
     modifier: Modifier = Modifier,
     colors: ListItemColors = ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = app.lawnchair.ui.theme.GlowSettingsColors.Card,
     ),
     iconTint: Color = MaterialTheme.colorScheme.error,
     textColor: Color = MaterialTheme.colorScheme.error,
@@ -47,7 +47,7 @@ fun WarningPreference(
     modifier: Modifier = Modifier,
     standalone: Boolean = true,
     colors: ListItemColors = ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = app.lawnchair.ui.theme.GlowSettingsColors.Card,
     ),
     iconTint: Color = MaterialTheme.colorScheme.error,
     textColor: Color = MaterialTheme.colorScheme.error,

@@ -1,0 +1,223 @@
+#!/usr/bin/env bash
+# One UI/UX review pass: walks through every main Glow surface on a running emulator and
+# saves a PNG plus the UI Automator dump (text, bounds) of each screen to screens/.
+# Used by .github/workflows/ux-cycle.yml; review happens outside CI.
+set -x
+OUT=screens
+mkdir -p "$OUT"
+PKG=${PKG:-app.glowlauncher.debug}
+N=0
+
+shot() {
+  sleep "${2:-2}"
+  adb exec-out screencap -p > "$OUT/$1.png"
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/$1.xml" >/dev/null 2>&1
+}
+dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1; }
+
+# Taps the first element whose text or description equals (or with SUB=1, contains) $1.
+tap_text() {
+  dump
+  local xy
+  xy=$(python3 - "$1" "${SUB:-}" <<'PY'
+import re, sys
+want, sub = sys.argv[1], sys.argv[2]
+xml = open("ui.xml", encoding="utf-8").read()
+for node in re.findall(r"<node [^>]*>", xml):
+    text = re.search(r' text="([^"]*)"', node)
+    desc = re.search(r' content-desc="([^"]*)"', node)
+    vals = ((text.group(1) if text else ""), (desc.group(1) if desc else ""))
+    if (sub and any(want in v for v in vals)) or want in vals:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+        x1, y1, x2, y2 = map(int, b.groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+)
+  if [ -n "$xy" ]; then
+    if [ -n "$LONG" ]; then adb shell input swipe $xy $xy 1200; else adb shell input tap $xy; fi
+    return 0
+  fi
+  echo "not found: $1"; return 1
+}
+long_text() { LONG=1 tap_text "$1"; }
+has_text() { dump; grep -q "$1" ui.xml; }
+back() { adb shell input keyevent KEYCODE_BACK; sleep "${1:-1}"; }
+home() { adb shell input keyevent KEYCODE_HOME; sleep "${1:-2}"; }
+
+adb install -r glow.apk
+adb shell cmd package set-home-activity "$PKG/app.lawnchair.LawnchairLauncher"
+adb shell cmd role add-role-holder android.app.role.HOME "$PKG" 0 || true
+adb shell svc power stayon true
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell settings put global window_animation_scale 0.5
+adb shell settings put global transition_animation_scale 0.5
+home 14
+shot 00-first-start 1
+# Welcome sheet: take the default look and start
+tap_text "Start" || back
+home 4
+shot 01-home 2
+
+SIZE=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
+W=${SIZE%x*}; H=${SIZE#*x}
+
+# Long press on a home icon (app popup)
+for app in Chrome Camera Photos Clock Settings Files Gmail; do
+  if long_text "$app"; then shot 01c-icon-popup 2; back; break; fi
+done
+# Folder
+tap_text "Google" && { shot 01b-folder 2; shot 01b2-folder-later 3; }
+back
+
+# Search pill above the dock
+tap_text "Search" && shot 10-search 3 && { adb shell input text "ca"; shot 10b-search-typed 2; }
+back; back; home
+
+# App Library: swipe left past the last home page
+for i in 1 2 3 4; do
+  adb shell input swipe $((W * 88 / 100)) $((H / 2)) $((W * 8 / 100)) $((H / 2)) 220
+  sleep 3
+  if has_text "A–Z"; then break; fi
+done
+shot 02-app-library 2
+adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 30 / 100)) 400
+shot 02d-app-library-scrolled 2
+adb shell input swipe $((W / 2)) $((H * 30 / 100)) $((W / 2)) $((H * 80 / 100)) 400
+sleep 1
+for app in Chrome Camera Photos Clock Settings Files; do
+  if long_text "$app"; then
+    shot 02b-app-menu 2
+    tap_text "Move to folder" && shot 02c-move-to-folder 2
+    back
+    break
+  fi
+done
+# Open a category (tap the label of the first category tile)
+tap_text "Utilities" || tap_text "Productivity" || tap_text "Other"
+shot 02e-category 3
+back
+tap_text "A–Z" && shot 03-a-z-list 3
+back
+tap_text "App Library" && { shot 03b-library-search 2; adb shell input text "se"; shot 03c-library-search-typed 2; }
+back; back
+home 3
+adb shell input swipe $((W / 2)) $((H * 70 / 100)) $((W / 2)) $((H * 25 / 100)) 250
+shot 04-after-swipe-up 3
+home
+
+# Edit mode
+edit_menu() {
+  home
+  adb shell input swipe $((W / 2)) $((H * 30 / 100)) $((W / 2)) $((H * 30 / 100)) 1500
+  sleep 2
+  tap_text "Edit" || adb shell input tap $((W * 13 / 100)) $((H * 65 / 1000))
+  sleep 1
+}
+adb shell input swipe $((W / 2)) $((H * 30 / 100)) $((W / 2)) $((H * 30 / 100)) 1500
+shot 05-long-press 3
+tap_text "Edit" || adb shell input tap $((W * 13 / 100)) $((H * 65 / 1000))
+shot 06-edit-menu 2
+tap_text "Customize" && shot 06b-customize 3
+SUB=1 tap_text "Shape" && shot 06c-customize-shape 2
+SUB=1 tap_text "Grid" && shot 06d-customize-grid 2
+back; home
+edit_menu
+tap_text "Add widget" && shot 07-widgets 4
+adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 30 / 100)) 400
+shot 07b-widgets-scrolled 2
+back; back
+edit_menu
+SUB=1 tap_text "Wallpaper" && shot 11-themes 4
+adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 30 / 100)) 400
+shot 11b-themes-scrolled 2
+back; back
+# "Widgets" from an app's menu (bottom sheet)
+for app in Chrome Gmail Photos; do
+  if long_text "$app"; then tap_text "Widgets" && shot 13-app-widgets 3; back; break; fi
+done
+# Remove confirmation from the "−" badge in edit mode
+home
+adb shell input swipe $((W / 2)) $((H * 30 / 100)) $((W / 2)) $((H * 30 / 100)) 1500
+sleep 2
+# The "−" badge is drawn by the grid (no view of its own): tap the top-left of the icon
+dump
+xy=$(python3 - <<'PY'
+import re
+xml = open("ui.xml", encoding="utf-8").read()
+for node in re.findall(r"<node [^>]*>", xml):
+    if 'content-desc="Photos"' in node:
+        x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+        print(x1 + (x2 - x1) * 20 // 100, y1 + (y2 - y1) * 11 // 100)
+        break
+PY
+)
+# Fallback: where the Photos badge sits in the default Pixel 6 layout
+[ -n "$xy" ] || xy="$((W * 31 / 100)) $((H * 561 / 1000))"
+adb shell input tap $xy && shot 14-remove-confirm 2
+back; back; home
+
+adb shell am start -n "$PKG/app.lawnchair.ui.preferences.PreferenceActivity"
+shot 08-settings 5
+adb shell input swipe $((W / 2)) $((H * 80 / 100)) $((W / 2)) $((H * 25 / 100)) 400
+shot 08b-settings-scrolled 2
+adb shell input swipe $((W / 2)) $((H * 25 / 100)) $((W / 2)) $((H * 85 / 100)) 300
+sleep 1
+i=0
+# Tap the subtitles: titles such as "Home screen" also exist as category headers
+for page in "Colors, icon packs, notification dots" "Feed, grid, icons" "Search bar, icon count" "Hidden apps, icons" "Row and column count" "Taps and swipes" "Backup and restore"; do
+  i=$((i + 1))
+  tap_text "$page" || { adb shell input swipe $((W / 2)) $((H * 80 / 100)) $((W / 2)) $((H * 25 / 100)) 400; sleep 1; tap_text "$page"; }
+  if [ $? -eq 0 ]; then
+    shot "09-settings-$i" 3
+    adb shell input swipe $((W / 2)) $((H * 80 / 100)) $((W / 2)) $((H * 25 / 100)) 400
+    shot "09-settings-$i-scrolled" 2
+    back 2
+    adb shell input swipe $((W / 2)) $((H * 25 / 100)) $((W / 2)) $((H * 85 / 100)) 300
+    sleep 1
+  fi
+done
+home
+
+# Swipe down on home (last, the shade otherwise stays in UI dumps)
+adb shell input swipe $((W / 2)) $((H * 4 / 100)) $((W / 2)) $((H * 50 / 100)) 300
+shot 04b-swipe-down 2
+adb shell cmd statusbar collapse
+home
+
+# Dark mode pass
+adb shell cmd uimode night yes
+sleep 4
+home 3
+shot 20-dark-home 2
+tap_text "Google" && { shot 20b-dark-folder 3; back; }
+adb shell input swipe $((W * 88 / 100)) $((H / 2)) $((W * 8 / 100)) $((H / 2)) 220
+shot 20c-dark-library 3
+home
+adb shell am start -n "$PKG/app.lawnchair.ui.preferences.PreferenceActivity"
+shot 21-dark-settings 4
+home
+adb shell cmd uimode night no
+
+# Russian pass (per-app locale)
+adb shell cmd locale set-app-locales "$PKG" --locales ru-RU
+sleep 3
+adb shell am force-stop "$PKG"
+home 8
+shot 30-ru-home 2
+for i in 1 2 3 4; do
+  adb shell input swipe $((W * 88 / 100)) $((H / 2)) $((W * 8 / 100)) $((H / 2)) 220
+  sleep 3
+  if has_text "А–Я" || has_text "A–Z"; then break; fi
+done
+shot 31-ru-library 2
+home
+adb shell input swipe $((W / 2)) $((H * 30 / 100)) $((W / 2)) $((H * 30 / 100)) 1500
+shot 32-ru-long-press 3
+home
+adb shell am start -n "$PKG/app.lawnchair.ui.preferences.PreferenceActivity"
+shot 33-ru-settings 5
+home
+adb logcat -d -b crash > "$OUT/crash.txt" || true
+exit 0

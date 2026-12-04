@@ -169,18 +169,18 @@
     <!-- Shown on large screens until a settings page is picked from the menu beside it. -->
     <string name="settings_pick_a_page">Выбрать настройку из меню</string>
     <string name="general_label">Общие</string>
-    <string name="general_description">Цвета, Наборы иконок, Точки уведомлений</string>
+    <string name="general_description">Цвета, наборы иконок, точки уведомлений</string>
     <string name="home_screen_label">Главный экран</string>
     <string name="home_screen_description">Лента, сетка, иконки</string>
     <string name="home_screen_actions">Действия на главном экране</string>
     <string name="dock_label">Док-панель</string>
     <string name="dock_description">Строка поиска, число иконок</string>
     <string name="app_drawer_label">Библиотека приложений</string>
-    <string name="app_drawer_description">Скрытые приложения, значки</string>
+    <string name="app_drawer_description">Скрытые приложения, иконки</string>
     <string name="drawer_search_label">Поиск в библиотеке приложений</string>
     <string name="drawer_search_description">Веб-подсказки, глобальный поиск</string>
     <string name="folders_label">Папки</string>
-    <string name="folders_description">Кол-во строк и столбцов</string>
+    <string name="folders_description">Число строк и столбцов</string>
     <string name="gestures_label">Жесты</string>
     <string name="gestures_description">Касания и Свайп-жесты</string>
     <string name="quickstep_label">Недавние приложения</string>
@@ -203,7 +203,7 @@
     <string name="workspace_increase_max_grid_size_label">Увеличить макс. размер сетки</string>
     <string name="workspace_increase_max_grid_size_description">Увеличить макс. допустимый размер сетки глав. экрана с 10 &#xd7; 10 на 20 &#xd7; 20</string>
     <string name="always_reload_icons_label">Всегда перезагружать иконки</string>
-    <string name="always_reload_icons_description">Обновлять иконки после того, как акцентные цвета обновятся</string>
+    <string name="always_reload_icons_description">Обновлять иконки после смены акцентного цвета</string>
     <string name="always_reload_icons_warning">Это приведет к регулярному обновлению значков и может повлиять на производительность. Отключите, если набор значков не обновляется регулярно.</string>
     <string name="show_deck_layout">Режим без библиотеки</string>
     <string name="show_deck_layout_description">Показывать опцию для скрытия библиотеки приложений и автоматического добавления новых приложений на главный экран</string>
@@ -239,7 +239,7 @@
     <string name="prediction_mode_system">На основе системы</string>
     <string name="prediction_mode_none">Выкл</string>
     <string name="prediction_weighted_usage_stats_label">Использовать данные устройства</string>
-    <string name="prediction_weighted_usage_stats_description">Используя статистику данных устройства, мы сможем сделать предложения намного больше аккуратными</string>
+    <string name="prediction_weighted_usage_stats_description">Статистика использования приложений делает подсказки точнее</string>
     <string name="dismissed_prediction_apps_label">Заблокированные приложения</string>
     <string name="dismissed_prediction_apps_label_with_count">Заблокированные приложения (%1$d)</string>
     <string name="prediction_system_settings">Использовать системные предложения</string>
@@ -292,14 +292,14 @@
     <string name="icon_shape_cylinder">Цилиндр</string>
     <string name="icon_shape_diamond">Алмаз</string>
     <string name="icon_shape_egg">Яйцо</string>
-    <string name="icon_shape_cupertino">iOS</string>
+    <string name="icon_shape_cupertino">Скруглённая</string>
     <string name="icon_shape_octagon">Восьмиугольник</string>
     <string name="icon_shape_hexagon">Шестиугольник</string>
     <string name="icon_shape_sammy">Из OneUI</string>
-    <string name="icon_shape_rounded_square">Скруглённый квадрат</string>
+    <string name="icon_shape_rounded_square">Мягкий квадрат</string>
     <string name="icon_shape_sharp_square">Острый квадрат</string>
-    <string name="icon_shape_square">Квадратный</string>
-    <string name="icon_shape_squircle">Квадратный круг</string>
+    <string name="icon_shape_square">Квадрат</string>
+    <string name="icon_shape_squircle">Сквиркл</string>
     <string name="icon_shape_teardrop">Капля</string>
     <!-- Icon shapes (Material 3 Expressive) -->
     <string name="icon_shape_very_sunny">Очень солнечно</string>
@@ -581,7 +581,7 @@
     <string name="dogbin_uploading">Отправка…</string>
     <string name="bugreport_channel_name">Отчёт об ошибках</string>
     <string name="status_channel_name">Статус отправки</string>
-    <string name="bugreport_group_summary">Кол-во новых отчетов: %d</string>
+    <string name="bugreport_group_summary">Новых отчётов: %d</string>
     <string name="bugreport_group_summary_multiple">Несколько новых отчетов</string>
     <!--
 
@@ -745,7 +745,7 @@
     <string name="task_menu_force_stop">Закрыть принудительно </string>
     <string name="window_corner_radius_label">Радиус скругления краёв экрана</string>
     <string name="override_window_corner_radius_label">Польз. радиус углов экрана</string>
-    <string name="window_corner_radius_description">При жесте «Смахнуть Вверх» для открытия Экрана недавних приложений, текущее приложение следует за пальцем, сворачиваясь в карточку. Используйте этот ползунок для настройки радиуса угла карточки, когда она почти развернута, чтобы соответствовать углам экрана.</string>
+    <string name="window_corner_radius_description">При жесте «Смахнуть вверх» для открытия экрана недавних приложений, текущее приложение следует за пальцем, сворачиваясь в карточку. Используйте этот ползунок для настройки радиуса угла карточки, когда она почти развернута, чтобы соответствовать углам экрана.</string>
     <string name="taskbar_label">Панель задач</string>
     <string name="enable_taskbar_experimental">Показать панель задач (экспериментально)</string>
     <!--

@@ -79,7 +79,7 @@ fun TopBar(
             scrollBehavior = scrollBehavior,
             colors = TopAppBarDefaults.topAppBarColors().copy(
                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                scrolledContainerColor = app.lawnchair.ui.theme.GlowSettingsColors.Base.copy(alpha = 0.92f),
+                scrolledContainerColor = app.lawnchair.ui.theme.GlowSettingsColors.Base,
             ),
         )
     } else {
@@ -109,7 +109,7 @@ fun TopBar(
             scrollBehavior = scrollBehavior,
             colors = TopAppBarDefaults.topAppBarColors().copy(
                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                scrolledContainerColor = app.lawnchair.ui.theme.GlowSettingsColors.Base.copy(alpha = 0.92f),
+                scrolledContainerColor = app.lawnchair.ui.theme.GlowSettingsColors.Base,
             ),
         )
     }

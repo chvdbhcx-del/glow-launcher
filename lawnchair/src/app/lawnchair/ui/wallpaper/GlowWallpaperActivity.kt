@@ -63,7 +63,7 @@ class GlowWallpaperActivity : Activity() {
         root.addView(TextView(this).apply {
             setText(R.string.wallpapers)
             setTextColor(GlowWallpaperTarget.TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.PAGE_TITLE)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(20), dp(20), dp(20), dp(12))
         })
@@ -80,7 +80,7 @@ class GlowWallpaperActivity : Activity() {
         root.addView(TextView(this).apply {
             setText(R.string.glow_more_wallpapers)
             setTextColor(ACCENT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BODY)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
