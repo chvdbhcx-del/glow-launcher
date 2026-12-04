@@ -110,7 +110,9 @@ public class SysUiScrim implements View.OnAttachStateChangeListener {
 
         mTopMaskBitmap = mHideSysUiScrim ? null
                 : createDitheredAlphaMask(mTopMaskHeight,
-                        new int[] { 0x3DFFFFFF, 0x0AFFFFFF, 0x00FFFFFF },
+                        // Glow: stronger shade under the status bar, white clock and icons
+                        // were nearly invisible on light skies at the top of a wallpaper
+                        new int[] { 0x66FFFFFF, 0x14FFFFFF, 0x00FFFFFF },
                         new float[] { 0f, 0.7f, 1f });
         mTopMaskPaint.setColor(0xFF222222);
         mBottomMaskBitmap = mHideSysUiScrim ? null

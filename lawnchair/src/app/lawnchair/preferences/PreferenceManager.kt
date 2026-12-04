@@ -113,7 +113,7 @@ class PreferenceManager @Inject constructor(
     val workspaceIncreaseMaxGridSize = BoolPref("pref_workspace_increase_max_grid_size", false)
     val folderRows = IdpIntPref("pref_folderRows", { numFolderRows[INDEX_DEFAULT] }, reloadGrid)
 
-    val drawerOpacity = FloatPref("pref_drawerOpacity", .3f, recreate)
+    val drawerOpacity = FloatPref("pref_drawerOpacity", .45f, recreate)
 
     // Glow: home screen page indicator style (search, dots, capsule, line, none)
     val glowPageIndicatorStyle = StringPref("pref_glowPageIndicatorStyle", "search", recreate)

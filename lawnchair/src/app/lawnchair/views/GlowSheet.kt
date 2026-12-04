@@ -52,7 +52,7 @@ class GlowSheet(private val activity: Activity) {
         background = GradientDrawable().apply {
             val r = dp(28).toFloat()
             cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-            setColor(if (canBlur) Color.argb(214, 34, 30, 44) else Color.argb(245, 34, 30, 44))
+            setColor(GlowGlass.sheetColor(canBlur))
             setStroke(dp(1).coerceAtLeast(1), Color.argb(36, 255, 255, 255))
         }
     }

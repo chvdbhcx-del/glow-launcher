@@ -99,6 +99,16 @@ object GlowGlass {
         CARD(64, 96, 50),
     }
 
+    /**
+     * Surface of the dark bottom sheets (Customize, Move to folder, welcome, confirmations).
+     * Measured on the emulator: at 65% and even 84% the icons and labels under the sheet
+     * still read through its text whenever the window blur doesn't render (battery saver,
+     * GPU without blur), so the sheet stays nearly solid and the blur only softens edges.
+     */
+    @JvmStatic
+    fun sheetColor(canBlur: Boolean): Int =
+        android.graphics.Color.argb(if (canBlur) 238 else 248, 34, 30, 44)
+
     fun dp(context: Context, value: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics).toInt()
 

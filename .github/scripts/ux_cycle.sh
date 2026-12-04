@@ -68,7 +68,7 @@ for app in Chrome Camera Photos Clock Settings Files Gmail; do
   if long_text "$app"; then shot 01c-icon-popup 2; back; break; fi
 done
 # Folder
-tap_text "Google" && shot 01b-folder 3
+tap_text "Google" && { shot 01b-folder 2; shot 01b2-folder-later 3; }
 back
 
 # Search pill above the dock

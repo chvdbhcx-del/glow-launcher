@@ -230,6 +230,9 @@ fun resolveFolderBackgroundColor(context: Context): Int {
     }
 }
 
+/** Glow's App Library tint (with the drawer opacity setting). */
+const val GLOW_LIBRARY_GLASS = 0xFF1C1428.toInt()
+
 /** Glow's default folder panel colour, used with the folder opacity setting. */
 const val GLOW_FOLDER_GLASS = 0xFF2A1E3C.toInt()
 
@@ -241,7 +244,9 @@ private fun getAllAppsBaseColor(context: Context, defaultColor: Int): Int {
     val prefs2 = PreferenceManager2.getInstance(context)
     val colorOptions: ColorOption = prefs2.appDrawerBackgroundColor.firstCached()
     val color = colorOptions.colorPreferenceEntry.lightColor.invoke(context)
-    val baseColor = if (color != 0) color else defaultColor
+    // Glow: the App Library always uses white text, so its glass is tinted dark violet; the
+    // theme's light surface under 30% tint left white labels at ~1.5:1 over light skies
+    val baseColor = if (color != 0) color else GLOW_LIBRARY_GLASS
     return ColorUtils.setAlphaComponent(baseColor, 255)
 }
 
