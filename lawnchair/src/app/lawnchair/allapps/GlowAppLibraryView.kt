@@ -721,6 +721,8 @@ class GlowAppLibraryView @JvmOverloads constructor(
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false
+            clipToPadding = false
             minimumHeight = dp(GlowGlass.MIN_TOUCH_DP + 8)
             setPadding(dp(SIDE_PADDING_DP + 4), dp(6), dp(INDEX_WIDTH_DP), dp(6))
         }
@@ -760,12 +762,19 @@ class GlowAppLibraryView @JvmOverloads constructor(
         icon.isClickable = false
         icon.isLongClickable = false
         icon.isFocusable = false
+        // Same geometry as the big tile icons: an icon-sized view scaled around its centre
+        // into the 42dp slot (scaling from the corner showed a cropped, full-size icon)
         val size = icon.iconSize.takeIf { it > 0 } ?: dp(42)
-        icon.pivotX = 0f
-        icon.pivotY = 0f
-        icon.scaleX = dp(42).toFloat() / size
+        val slot = dp(42)
+        icon.pivotX = size / 2f
+        icon.pivotY = size / 2f
+        icon.scaleX = slot.toFloat() / size
         icon.scaleY = icon.scaleX
-        holder.addView(icon, LayoutParams(size, size))
+        val offset = (slot - size) / 2
+        holder.addView(icon, LayoutParams(size, size).apply {
+            leftMargin = offset
+            topMargin = offset
+        })
         (row.getChildAt(1) as TextView).text = app.title
     }
 
