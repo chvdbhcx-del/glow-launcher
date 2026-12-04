@@ -1,0 +1,309 @@
+/*
+ * Copyright 2026 Glow Launcher contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package app.lawnchair.views
+
+import android.animation.Animator
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.android.launcher3.BubbleTextView
+import com.android.launcher3.Launcher
+import com.android.launcher3.R
+import com.android.launcher3.shortcuts.DeepShortcutView
+import java.util.WeakHashMap
+
+/**
+ * The app long-press menu in the Glow (iOS 26) style:
+ *
+ * - one dark frosted card with large corners, no arrow pointing at the icon,
+ * - rows with the label on the left and the glyph on the right, hairlines between rows,
+ *   a thicker band between groups (app shortcuts / system actions),
+ * - destructive actions (Remove, Uninstall) in red,
+ * - the menu springs out of the pressed icon and shrinks back into it,
+ * - behind it the home screen and the wallpaper blur and dim, the pressed icon stays sharp.
+ */
+object GlowPopupStyle {
+
+    private const val WIDTH_DP = 250
+    private const val ROW_DP = 48
+    private const val RADIUS_DP = 22f
+    private const val SIDE_DP = 16
+    private const val GLYPH_DP = 20
+    private const val SHORTCUT_ICON_DP = 26
+    private const val GROUP_GAP_DP = 6
+
+    private const val DESTRUCTIVE = 0xFFFF5A52.toInt()
+
+    private val DESTRUCTIVE_CLASSES = setOf("RemoveApp", "UnInstall", "UninstallApp")
+
+    /** Sharp copies of pressed icons, per open menu. */
+    private val iconCopies = WeakHashMap<View, View>()
+
+    /** Menus that currently hold the backdrop. */
+    private val holders = WeakHashMap<View, Boolean>()
+
+    @JvmStatic
+    fun isEnabled(popup: View): Boolean =
+        runCatching { Launcher.getLauncher(popup.context) != null }.getOrDefault(false)
+
+    private fun dp(view: View, value: Float): Int =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, view.resources.displayMetrics).toInt()
+
+    private fun dp(view: View, value: Int): Int = dp(view, value.toFloat())
+
+    // -----------------------------------------------------------------------------------
+    // Look
+    // -----------------------------------------------------------------------------------
+
+    /** Restyles the menu and its rows. Safe to call again after rows were added. */
+    @JvmStatic
+    fun restyle(popup: LinearLayout) {
+        if (popup.getTag(R.id.glow_popup_styled) == null) {
+            popup.setTag(R.id.glow_popup_styled, true)
+            val canBlur = GlowBlur.isAvailable(popup)
+            popup.background = GlowGlassDrawable(
+                popup.context,
+                dp(popup, RADIUS_DP).toFloat(),
+                GlowGlass.Level.CARD,
+                true,
+                if (canBlur) 150 else 238,
+            ).also { if (canBlur) it.bindBlur(popup, 30) }
+            popup.clipToOutline = true
+            popup.elevation = 0f
+            popup.dividerDrawable = GradientDrawable().apply {
+                setColor(Color.argb(70, 0, 0, 0))
+                setSize(1, dp(popup, GROUP_GAP_DP))
+            }
+            popup.showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+            popup.setOnHierarchyChangeListener(RestyleOnChange(popup))
+        }
+        for (i in 0 until popup.childCount) {
+            val group = popup.getChildAt(i)
+            (group.layoutParams as? ViewGroup.MarginLayoutParams)?.let {
+                it.topMargin = 0
+                it.bottomMargin = 0
+            }
+            styleGroup(popup, group)
+        }
+        popup.requestLayout()
+    }
+
+    private class RestyleOnChange(private val popup: LinearLayout) : ViewGroup.OnHierarchyChangeListener {
+        override fun onChildViewAdded(parent: View?, child: View?) {
+            popup.post { restyle(popup) }
+        }
+
+        override fun onChildViewRemoved(parent: View?, child: View?) = Unit
+    }
+
+    private fun styleGroup(popup: LinearLayout, group: View) {
+        group.background = null
+        group.elevation = 0f
+        if (group is DeepShortcutView) {
+            styleRow(group)
+            return
+        }
+        if (group !is LinearLayout) return
+        if (group.getTag(R.id.glow_popup_styled) == null) {
+            group.setTag(R.id.glow_popup_styled, true)
+            group.setOnHierarchyChangeListener(RestyleOnChange(popup))
+        }
+        if (group.orientation == LinearLayout.VERTICAL) {
+            group.dividerDrawable = GradientDrawable().apply {
+                setColor(Color.argb(46, 255, 255, 255))
+                setSize(1, maxOf(1, (group.resources.displayMetrics.density * 0.5f).toInt()))
+            }
+            group.showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+        }
+        for (i in 0 until group.childCount) {
+            when (val child = group.getChildAt(i)) {
+                is DeepShortcutView -> styleRow(child)
+                is ImageView -> {
+                    // Collapsed system actions: a row of glyphs
+                    child.background = ripple(unbounded = true)
+                    child.imageTintList = ColorStateList.valueOf(tint(child.tag))
+                    child.elevation = 0f
+                }
+                else -> child.elevation = 0f
+            }
+        }
+    }
+
+    private fun styleRow(row: DeepShortcutView) {
+        row.background = null
+        row.elevation = 0f
+        row.minimumHeight = dp(row, ROW_DP)
+        row.layoutParams?.let {
+            it.width = dp(row, WIDTH_DP)
+            if (it.height > 0) it.height = dp(row, ROW_DP)
+        }
+        val isSystem = row.id == R.id.system_shortcut
+        val text: BubbleTextView = row.bubbleText
+        val icon: View = row.iconView
+        val color = tint(row.tag)
+        val iconSize = dp(row, if (isSystem) GLYPH_DP else SHORTCUT_ICON_DP)
+        (icon.layoutParams as? FrameLayout.LayoutParams)?.let {
+            it.width = iconSize
+            it.height = iconSize
+            it.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            it.marginStart = 0
+            it.marginEnd = dp(row, SIDE_DP)
+            icon.layoutParams = it
+        }
+        if (isSystem) icon.backgroundTintList = ColorStateList.valueOf(color)
+        text.minHeight = dp(row, ROW_DP)
+        text.minimumHeight = dp(row, ROW_DP)
+        text.setPaddingRelative(
+            dp(row, SIDE_DP),
+            text.paddingTop,
+            dp(row, SIDE_DP) * 2 + iconSize,
+            text.paddingBottom,
+        )
+        text.setTextColor(color)
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BODY)
+        text.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        text.background = ripple(unbounded = false)
+    }
+
+    private fun tint(tag: Any?): Int =
+        if (tag != null && tag.javaClass.simpleName in DESTRUCTIVE_CLASSES) DESTRUCTIVE else GlowGlass.ON_GLASS
+
+    private fun ripple(unbounded: Boolean) = RippleDrawable(
+        ColorStateList.valueOf(Color.argb(46, 255, 255, 255)),
+        null,
+        if (unbounded) null else ColorDrawable(Color.WHITE),
+    )
+
+    // -----------------------------------------------------------------------------------
+    // Motion
+    // -----------------------------------------------------------------------------------
+
+    /**
+     * The menu grows out of the pressed icon with a soft spring, and shrinks back into it.
+     * [pivotX] / [pivotY] are the icon's centre and the menu edge next to it, in menu coordinates.
+     */
+    @JvmStatic
+    fun openCloseAnimator(popup: View, isOpening: Boolean, pivotX: Float, pivotY: Float): AnimatorSet {
+        popup.pivotX = pivotX
+        popup.pivotY = pivotY
+        val set = AnimatorSet()
+        if (!GlowGlass.animationsEnabled()) {
+            popup.alpha = if (isOpening) 1f else 0f
+            popup.scaleX = 1f
+            popup.scaleY = 1f
+            set.duration = 0
+            return set
+        }
+        val from = if (isOpening) 0.35f else 1f
+        val to = if (isOpening) 1f else 0.35f
+        val scaleX = ObjectAnimator.ofFloat(popup, View.SCALE_X, from, to)
+        val scaleY = ObjectAnimator.ofFloat(popup, View.SCALE_Y, from, to)
+        val alpha: Animator = ObjectAnimator.ofFloat(popup, View.ALPHA, if (isOpening) 0f else 1f, if (isOpening) 1f else 0f)
+        if (isOpening) {
+            scaleX.duration = GlowGlass.Motion.LONG - 40
+            scaleY.duration = GlowGlass.Motion.LONG - 40
+            scaleX.interpolator = GlowGlass.Motion.POP
+            scaleY.interpolator = GlowGlass.Motion.POP
+            alpha.duration = 140
+            alpha.interpolator = GlowGlass.Motion.STANDARD
+        } else {
+            scaleX.duration = GlowGlass.Motion.SHORT
+            scaleY.duration = GlowGlass.Motion.SHORT
+            scaleX.interpolator = GlowGlass.Motion.EXIT
+            scaleY.interpolator = GlowGlass.Motion.EXIT
+            alpha.duration = GlowGlass.Motion.SHORT
+            alpha.interpolator = GlowGlass.Motion.EXIT
+        }
+        set.playTogether(scaleX, scaleY, alpha)
+        return set
+    }
+
+    // -----------------------------------------------------------------------------------
+    // Backdrop
+    // -----------------------------------------------------------------------------------
+
+    /**
+     * Blurs and dims the home screen behind the menu. The pressed icon is shown sharp on top
+     * of the blur. Only for icons on the home screen or the dock: in an open folder the
+     * folder already holds the backdrop, and the folder itself sits above it.
+     */
+    @JvmStatic
+    fun showBackdrop(popup: View, icon: BubbleTextView) {
+        val launcher = runCatching { Launcher.getLauncher(popup.context) }.getOrNull() ?: return
+        if (!GlowFolderBackdrop.show(launcher, popup)) return
+        holders[popup] = true
+        if (!isOnHomeScreen(launcher, icon)) return
+        val drawable = icon.icon?.constantState?.newDrawable(icon.resources) ?: return
+        val dragLayer = launcher.dragLayer ?: return
+        val bounds = Rect()
+        icon.getIconBounds(bounds)
+        val rect = Rect()
+        val scale = dragLayer.getDescendantRectRelativeToSelf(icon, rect)
+        val size = (bounds.width() * scale).toInt()
+        if (size <= 0) return
+        val copy = ImageView(launcher).apply {
+            setImageDrawable(drawable)
+            scaleType = ImageView.ScaleType.FIT_XY
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val lp = com.android.launcher3.InsettableFrameLayout.LayoutParams(size, size).apply {
+            ignoreInsets = true
+            gravity = Gravity.TOP or Gravity.START
+        }
+        copy.translationX = rect.left + bounds.left * scale
+        copy.translationY = rect.top + bounds.top * scale
+        dragLayer.addView(copy, GlowFolderBackdrop.indexAboveScrim(launcher).coerceIn(0, dragLayer.childCount), lp)
+        iconCopies[popup] = copy
+    }
+
+    /**
+     * Lets go of the backdrop. With [dragStarted] the sharp icon copy goes at once (the
+     * dragged icon takes over); otherwise it stays until the blur under it has cleared.
+     */
+    @JvmStatic
+    fun hideBackdrop(popup: View, animate: Boolean, dragStarted: Boolean) {
+        if (holders.remove(popup) == null) return
+        val launcher = runCatching { Launcher.getLauncher(popup.context) }.getOrNull() ?: return
+        val copy = iconCopies.remove(popup)
+        val removeCopy = Runnable { (copy?.parent as? ViewGroup)?.removeView(copy) }
+        if (dragStarted) removeCopy.run()
+        GlowFolderBackdrop.hide(launcher, popup, animate, if (dragStarted) null else removeCopy)
+    }
+
+    private fun isOnHomeScreen(launcher: Launcher, view: View): Boolean {
+        var v: View? = view
+        while (v != null) {
+            if (v === launcher.workspace || v === launcher.hotseat) return true
+            if (v is com.android.launcher3.folder.Folder) return false
+            v = v.parent as? View
+        }
+        return false
+    }
+}
