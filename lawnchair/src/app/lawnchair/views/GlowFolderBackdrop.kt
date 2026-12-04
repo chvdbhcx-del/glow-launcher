@@ -38,8 +38,8 @@ object GlowFolderBackdrop {
     private const val CLOSE_MS = 220L
     private const val BLUR_DP = 22f
     private const val BLUR_STEPS = 8
-    private const val DIM_ALPHA = 70
-    private const val DIM_ALPHA_NO_BLUR = 120
+    private const val DIM_ALPHA = 100
+    private const val DIM_ALPHA_NO_BLUR = 140
 
     private var progress = 0f
     private var animator: ValueAnimator? = null

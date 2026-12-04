@@ -119,11 +119,12 @@ object GlowHints {
                 tips(launcher, theme)
             }
         }
-        sheet.choice(launcher.getString(R.string.glow_welcome_keep), primary = true) {
+        // Skipping is a quiet second choice, not the accent button that outshouts the looks
+        sheet.choice(launcher.getString(R.string.glow_welcome_keep), alignStart = true) {
             sheet.dismiss()
             tips(launcher, null)
         }
-        sheet.choice(launcher.getString(R.string.glow_welcome_restore)) {
+        sheet.link(launcher.getString(R.string.glow_welcome_restore)) {
             sheet.dismiss()
             runCatching {
                 launcher.startActivity(PreferenceActivity.createIntent(launcher, BackupAndRestore))
@@ -136,10 +137,10 @@ object GlowHints {
     private fun tips(launcher: Launcher, theme: GlowThemes.Theme?) {
         val sheet = GlowSheet(launcher).title(launcher.getString(R.string.glow_welcome_tips))
         if (GlowSideLibrary.isEnabled(launcher)) {
-            sheet.point("←", launcher.getString(R.string.glow_hint_library))
+            sheet.point(R.drawable.ic_glow_hint_library, launcher.getString(R.string.glow_hint_library))
         }
-        sheet.point("✎", launcher.getString(R.string.glow_hint_edit))
-        sheet.point("⌕", launcher.getString(R.string.glow_hint_search))
+        sheet.point(R.drawable.ic_glow_hint_edit, launcher.getString(R.string.glow_hint_edit))
+        sheet.point(R.drawable.ic_glow_search, launcher.getString(R.string.glow_hint_search))
         sheet.choice(launcher.getString(R.string.glow_welcome_start), primary = true) { sheet.dismiss() }
         sheet.onDismiss {
             if (theme != null) {

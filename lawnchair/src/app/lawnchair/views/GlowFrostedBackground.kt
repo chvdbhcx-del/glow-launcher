@@ -92,6 +92,27 @@ class GlowFrostedBackground private constructor(
     companion object {
         private const val SURFACE_ALPHA = 222
 
+        /**
+         * The system dialog corner radius. `R.dimen.dialogCornerRadius` points at a theme
+         * attribute on API 28+, so Resources.getDimension() on it throws; read the attribute.
+         */
+        @JvmStatic
+        fun sheetCornerRadius(view: View): Float {
+            val fallback = 28 * view.resources.displayMetrics.density
+            val ta = view.context.obtainStyledAttributes(intArrayOf(android.R.attr.dialogCornerRadius))
+            return try {
+                ta.getDimension(0, fallback).takeIf { it > 0f } ?: fallback
+            } catch (e: Exception) {
+                fallback
+            } finally {
+                ta.recycle()
+            }
+        }
+
+        /** [apply] with the system dialog corner radius. */
+        @JvmStatic
+        fun apply(view: View) = apply(view, sheetCornerRadius(view))
+
         /** Replaces [view]'s background with a frosted version of it. */
         @JvmStatic
         fun apply(view: View, cornerRadiusPx: Float) {

@@ -25,6 +25,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -160,13 +162,14 @@ private fun SliderPreference(
                 ) {
                     val value = snapSliderValue(valueRange.start, sliderValue, step)
                     Text(
+                        // "25%", never "25 %"; other units keep their space ("32 dp")
                         text = if (showAsPercentage) {
                             stringResource(
                                 id = R.string.n_percent,
                                 (value * 100).roundToInt(),
-                            ) + " $showUnit"
+                            ) + unitSuffix(showUnit.takeUnless { it == "%" }.orEmpty())
                         } else {
-                            value.roundToInt().toString() + " $showUnit"
+                            value.roundToInt().toString() + unitSuffix(showUnit)
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -213,6 +216,16 @@ private fun SliderPreference(
                 onValueChangeFinished = { onValueChangeFinished(sliderValue) },
                 valueRange = valueRange,
                 steps = getSteps(valueRange, step),
+                // A row of tiny dots for every step reads as noise; keep the marks only
+                // when there are few enough stops to count
+                colors = if (getSteps(valueRange, step) > MAX_VISIBLE_TICKS) {
+                    SliderDefaults.colors(
+                        activeTickColor = Color.Transparent,
+                        inactiveTickColor = Color.Transparent,
+                    )
+                } else {
+                    SliderDefaults.colors()
+                },
                 modifier = Modifier
                     .padding(top = 2.dp, bottom = 8.dp)
                     .height(24.dp),
@@ -220,6 +233,14 @@ private fun SliderPreference(
             )
         },
     )
+}
+
+private const val MAX_VISIBLE_TICKS = 9
+
+private fun unitSuffix(unit: String): String = when {
+    unit.isBlank() -> ""
+    unit == "%" -> unit
+    else -> " $unit"
 }
 
 fun getSteps(valueRange: ClosedFloatingPointRange<Float>, step: Float): Int {

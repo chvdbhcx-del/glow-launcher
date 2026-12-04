@@ -100,7 +100,7 @@ fun AppDrawerPreferences(
             SliderPreference(
                 label = stringResource(id = R.string.background_opacity),
                 adapter = prefs.drawerOpacity.getAdapter(),
-                step = 0.1f,
+                step = 0.05f,
                 valueRange = 0F..1F,
                 showAsPercentage = true,
             )

@@ -210,8 +210,7 @@ public class WidgetsFullSheet extends BaseWidgetSheet
         mContent = findViewById(R.id.container);
         mContent.setBackground(DrawableTokens.BgWidgetsFullSheet.resolve(getContext()));
         // Glow: frosted glass over the wallpaper instead of a flat opaque sheet
-        app.lawnchair.views.GlowFrostedBackground.apply(mContent,
-                getResources().getDimension(R.dimen.dialogCornerRadius));
+        app.lawnchair.views.GlowFrostedBackground.apply(mContent);
 
         View collapseHandle = findViewById(R.id.collapse_handle);
         collapseHandle.setBackgroundColor(ColorTokens.TextColorSecondary.resolveColor(getContext()));

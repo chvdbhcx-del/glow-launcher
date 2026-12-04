@@ -52,7 +52,7 @@ class GlowSheet(private val activity: Activity) {
         background = GradientDrawable().apply {
             val r = dp(28).toFloat()
             cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-            setColor(if (canBlur) Color.argb(165, 34, 30, 44) else Color.argb(245, 34, 30, 44))
+            setColor(GlowGlass.sheetColor(canBlur))
             setStroke(dp(1).coerceAtLeast(1), Color.argb(36, 255, 255, 255))
         }
     }
@@ -84,7 +84,7 @@ class GlowSheet(private val activity: Activity) {
         body.addView(TextView(activity).apply {
             this.text = text
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.SHEET_TITLE)
             typeface = Typeface.DEFAULT_BOLD
             GlowGlass.asHeading(this)
         })
@@ -92,7 +92,7 @@ class GlowSheet(private val activity: Activity) {
             body.addView(TextView(activity).apply {
                 this.text = subtitle
                 setTextColor(Color.argb(180, 255, 255, 255))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.SUBTITLE)
                 setLineSpacing(0f, 1.15f)
                 setPadding(0, dp(4), 0, 0)
             })
@@ -100,18 +100,17 @@ class GlowSheet(private val activity: Activity) {
         body.addView(View(activity), LinearLayout.LayoutParams(1, dp(16)))
     }
 
-    /** A line of text with a leading glyph, for short how-to lists. */
-    fun point(glyph: String, text: CharSequence): GlowSheet = apply {
+    /** A line of text with a leading Glow line icon, for short how-to lists. */
+    fun point(@androidx.annotation.DrawableRes icon: Int, text: CharSequence): GlowSheet = apply {
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(6), 0, dp(6))
         }
-        row.addView(TextView(activity).apply {
-            this.text = glyph
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            gravity = Gravity.CENTER
+        row.addView(android.widget.ImageView(activity).apply {
+            setImageResource(icon)
+            imageTintList = ColorStateList.valueOf(Color.WHITE)
+            scaleType = android.widget.ImageView.ScaleType.CENTER
             background = GradientDrawable().apply {
                 cornerRadius = dp(12).toFloat()
                 setColor(Color.argb(40, 255, 255, 255))
@@ -121,17 +120,21 @@ class GlowSheet(private val activity: Activity) {
         row.addView(TextView(activity).apply {
             this.text = text
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BUTTON)
             setLineSpacing(0f, 1.1f)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         body.addView(row)
     }
 
-    /** A full-width choice; [primary] fills it with the accent. */
+    /**
+     * A full-width choice; [primary] fills it with the accent. Buttons are centred;
+     * [alignStart] lines a choice up with a list of swatch rows (themes) instead.
+     */
     fun choice(
         label: CharSequence,
         primary: Boolean = false,
         swatch: Int? = null,
+        alignStart: Boolean = swatch != null,
         onClick: () -> Unit,
     ): GlowSheet = apply {
         val chip = TextView(activity).apply {
@@ -147,10 +150,9 @@ class GlowSheet(private val activity: Activity) {
                 compoundDrawablePadding = dp(14)
             }
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BUTTON)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            if (primary) gravity = Gravity.CENTER
+            gravity = if (alignStart && !primary) Gravity.CENTER_VERTICAL or Gravity.START else Gravity.CENTER
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             setPadding(dp(18), 0, dp(18), 0)
@@ -184,6 +186,26 @@ class GlowSheet(private val activity: Activity) {
         )
     }
 
+    /** A quiet text-only action under the choices (skip, restore, learn more). */
+    fun link(label: CharSequence, onClick: () -> Unit): GlowSheet = apply {
+        body.addView(
+            TextView(activity).apply {
+                text = label
+                setTextColor(Color.argb(200, 255, 255, 255))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.SUBTITLE)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                gravity = Gravity.CENTER
+                minHeight = dp(48)
+                background = RippleDrawable(ColorStateList.valueOf(Color.argb(40, 255, 255, 255)), null, null)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { onClick() }
+                GlowGlass.asButton(this)
+            },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+        )
+    }
+
     /** A spinner with a short label (non-cancelable while it shows). */
     fun progress(label: CharSequence): GlowSheet = apply {
         val row = LinearLayout(activity).apply {
@@ -197,7 +219,7 @@ class GlowSheet(private val activity: Activity) {
         row.addView(TextView(activity).apply {
             text = label
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BODY)
             setPadding(dp(16), 0, 0, 0)
         })
         body.addView(row)

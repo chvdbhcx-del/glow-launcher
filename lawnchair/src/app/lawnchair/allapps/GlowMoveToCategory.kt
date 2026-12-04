@@ -105,7 +105,7 @@ object GlowMoveToCategory {
                 background = GradientDrawable().apply {
                     val r = dp(28).toFloat()
                     cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-                    setColor(if (canBlur) Color.argb(165, 34, 30, 44) else Color.argb(245, 34, 30, 44))
+                    setColor(GlowGlass.sheetColor(canBlur))
                     setStroke(dp(1).coerceAtLeast(1), Color.argb(36, 255, 255, 255))
                 }
             }
@@ -141,7 +141,7 @@ object GlowMoveToCategory {
                 TextView(launcher).apply {
                     setText(R.string.glow_library_move)
                     setTextColor(Color.WHITE)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.SHEET_TITLE)
                     typeface = Typeface.DEFAULT_BOLD
                     GlowGlass.asHeading(this)
                 },
@@ -150,7 +150,7 @@ object GlowMoveToCategory {
                 TextView(launcher).apply {
                     text = title
                     setTextColor(Color.argb(170, 255, 255, 255))
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.SUBTITLE)
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
                 },
@@ -249,7 +249,7 @@ object GlowMoveToCategory {
                 TextView(launcher).apply {
                     text = label
                     setTextColor(Color.WHITE)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BUTTON)
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     maxLines = 1
                     ellipsize = TextUtils.TruncateAt.END
@@ -261,7 +261,7 @@ object GlowMoveToCategory {
                     TextView(launcher).apply {
                         text = "✓"
                         setTextColor(Color.WHITE)
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BODY)
                         typeface = Typeface.DEFAULT_BOLD
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     },
