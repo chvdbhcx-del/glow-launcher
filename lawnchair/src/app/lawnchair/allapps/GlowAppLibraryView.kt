@@ -753,28 +753,17 @@ class GlowAppLibraryView @JvmOverloads constructor(
         val holder = row.getChildAt(0) as FrameLayout
         holder.removeAllViews()
         val icon = LayoutInflater.from(context)
-            .inflate(R.layout.all_apps_icon, holder, false) as BubbleTextView
+            .inflate(R.layout.glow_list_icon, holder, false) as BubbleTextView
         icon.applyFromApplicationInfo(app)
         icon.setTextVisibility(false)
-        icon.setCenterVertically(false)
         icon.compoundDrawablePadding = 0
         icon.setPadding(0, 0, 0, 0)
         icon.isClickable = false
         icon.isLongClickable = false
         icon.isFocusable = false
-        // Same geometry as the big tile icons: an icon-sized view scaled around its centre
-        // into the 42dp slot (scaling from the corner showed a cropped, full-size icon)
-        val size = icon.iconSize.takeIf { it > 0 } ?: dp(42)
-        val slot = dp(42)
-        icon.pivotX = size / 2f
-        icon.pivotY = size / 2f
-        icon.scaleX = slot.toFloat() / size
-        icon.scaleY = icon.scaleX
-        val offset = (slot - size) / 2
-        holder.addView(icon, LayoutParams(size, size).apply {
-            leftMargin = offset
-            topMargin = offset
-        })
+        // The layout draws the icon at 42dp itself (view scaling was ignored and showed
+        // full-size icons that touched each other)
+        holder.addView(icon, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         (row.getChildAt(1) as TextView).text = app.title
     }
 

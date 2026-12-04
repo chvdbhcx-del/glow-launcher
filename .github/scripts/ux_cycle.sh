@@ -108,6 +108,7 @@ shot 04-after-swipe-up 3
 home
 adb shell input swipe $((W / 2)) $((H * 4 / 100)) $((W / 2)) $((H * 50 / 100)) 300
 shot 04b-swipe-down 2
+adb shell cmd statusbar collapse
 home
 
 # Edit mode
@@ -154,7 +155,8 @@ shot 08b-settings-scrolled 2
 adb shell input swipe $((W / 2)) $((H * 25 / 100)) $((W / 2)) $((H * 85 / 100)) 300
 sleep 1
 i=0
-for page in "General" "Home screen" "Dock" "App Library and search" "Folders" "Gestures" "Backup and info"; do
+# Tap the subtitles: titles such as "Home screen" also exist as category headers
+for page in "Colors, icon packs, notification dots" "Feed, grid, icons" "Search bar, icon count" "Hidden apps, icons" "Row and column count" "Taps and swipes" "Backup and info"; do
   i=$((i + 1))
   if tap_text "$page"; then
     shot "09-settings-$i" 3

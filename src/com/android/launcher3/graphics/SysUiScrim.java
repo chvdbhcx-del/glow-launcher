@@ -112,7 +112,7 @@ public class SysUiScrim implements View.OnAttachStateChangeListener {
                 : createDitheredAlphaMask(mTopMaskHeight,
                         // Glow: stronger shade under the status bar, white clock and icons
                         // were nearly invisible on light skies at the top of a wallpaper
-                        new int[] { 0x66FFFFFF, 0x14FFFFFF, 0x00FFFFFF },
+                        new int[] { 0x73FFFFFF, 0x1AFFFFFF, 0x00FFFFFF },
                         new float[] { 0f, 0.7f, 1f });
         mTopMaskPaint.setColor(0xFF222222);
         mBottomMaskBitmap = mHideSysUiScrim ? null
@@ -123,6 +123,12 @@ public class SysUiScrim implements View.OnAttachStateChangeListener {
         if (!mHideSysUiScrim) {
             view.addOnAttachStateChangeListener(this);
         }
+        // Glow: start visible. Both factors began at 0 and only rose after a screen-on or an
+        // app-close animation, so a freshly started home screen had no shade under the
+        // status bar at all (white clock on a light sky)
+        mSysUiProgress.value = 1f;
+        mSysUiAnimMultiplier.value = 1f;
+        reapplySysUiAlphaNoInvalidate();
 
         PreferenceManager2 preferenceManager2 = PreferenceManager2.getInstance(mRoot.getContext());
         PreferenceExtensionsKt.onEach(
