@@ -153,7 +153,9 @@ for node in re.findall(r"<node [^>]*>", xml):
         break
 PY
 )
-[ -n "$xy" ] && adb shell input tap $xy && shot 14-remove-confirm 2
+# Fallback: where the Photos badge sits in the default Pixel 6 layout
+[ -n "$xy" ] || xy="$((W * 31 / 100)) $((H * 561 / 1000))"
+adb shell input tap $xy && shot 14-remove-confirm 2
 back; back; home
 
 adb shell am start -n "$PKG/app.lawnchair.ui.preferences.PreferenceActivity"
