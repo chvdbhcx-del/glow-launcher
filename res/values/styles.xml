@@ -64,7 +64,7 @@
         <item name="workspaceShadowColor">#B0000000</item>
         <item name="workspaceAmbientShadowColor">#40000000</item>
         <item name="workspaceKeyShadowColor">#89000000</item>
-        <item name="widgetsTheme">@style/WidgetContainerTheme</item>
+        <item name="widgetsTheme">@style/WidgetContainerTheme.Glow</item>
         <item name="pageIndicatorDotColor">@color/page_indicator_dot_color_light</item>
         <item name="pageIndicatorArrowBgColor">@color/page_indicator_arrow_bg_light</item>
         <item name="focusOutlineColor">@color/materialColorSecondaryFixed</item>
@@ -136,7 +136,7 @@
         <item name="popupShadeSecond">@color/popup_shade_second_dark</item>
         <item name="popupShadeThird">@color/popup_shade_third_dark</item>
         <item name="notificationDotColor">@color/notification_dot_color_dark</item>
-        <item name="widgetsTheme">@style/WidgetContainerTheme.Dark</item>
+        <item name="widgetsTheme">@style/WidgetContainerTheme.Glow</item>
         <item name="pageIndicatorDotColor">@color/page_indicator_dot_color_dark</item>
         <item name="pageIndicatorArrowBgColor">@color/page_indicator_arrow_bg_dark</item>
         <item name="folderPreviewColor">@color/folder_preview_dark</item>
@@ -307,6 +307,30 @@
             @color/widget_cell_title_color_dark</item>
         <item name="widgetCellSubtitleColor">
             @color/widget_cell_subtitle_color_dark</item>
+    </style>
+
+    <!-- Glow: the widget picker in the same dark violet glass as Glow's other sheets
+         (Customize, Move to folder), whatever the system day/night mode -->
+    <style name="WidgetContainerTheme.Glow" parent="WidgetContainerTheme.Dark">
+        <item name="widgetPickerPrimarySurfaceColor">#FF221E2C</item>
+        <item name="widgetPickerSecondarySurfaceColor">#FF2E2A3A</item>
+        <item name="widgetPickerTitleColor">#FFFFFFFF</item>
+        <item name="widgetPickerDescriptionColor">#B3FFFFFF</item>
+        <item name="widgetPickerHeaderAppTitleColor">#FFFFFFFF</item>
+        <item name="widgetPickerHeaderAppSubtitleColor">#B3FFFFFF</item>
+        <item name="widgetPickerHeaderBackgroundColor">#FF3A3248</item>
+        <item name="widgetPickerSuggestionsIconBackgroundColor">#FF3A3248</item>
+        <item name="widgetPickerSuggestionsIconColor">#FFE9D5FF</item>
+        <item name="widgetPickerSearchTextColor">#B3FFFFFF</item>
+        <item name="widgetPickerTabBackgroundSelected">#FFB14FE8</item>
+        <item name="widgetPickerTabBackgroundUnselected">#FF2E2A3A</item>
+        <item name="widgetPickerSelectedTabTextColor">#FFFFFFFF</item>
+        <item name="widgetPickerUnselectedTabTextColor">#CCFFFFFF</item>
+        <item name="widgetPickerCollapseHandleColor">#66FFFFFF</item>
+        <item name="widgetPickerAddButtonBackgroundColor">#FFB14FE8</item>
+        <item name="widgetPickerAddButtonTextColor">#FFFFFFFF</item>
+        <item name="widgetCellTitleColor">#FFFFFFFF</item>
+        <item name="widgetCellSubtitleColor">#B3FFFFFF</item>
     </style>
 
     <style name="WidgetsTitle" parent="">
@@ -486,7 +510,7 @@
     </style>
 
     <style name="AddItemActivityTheme" parent="@android:style/Theme.Translucent.NoTitleBar">
-        <item name="widgetsTheme">@style/WidgetContainerTheme</item>
+        <item name="widgetsTheme">@style/WidgetContainerTheme.Glow</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowTranslucentStatus">true</item>
         <!-- Add the dim background here, rather than in the activity layout as the window slides
@@ -575,7 +599,7 @@
         <item name="android:enforceStatusBarContrast">false</item>
         <item name="android:windowTranslucentStatus">false</item>
 
-        <item name="widgetsTheme">@style/WidgetContainerTheme</item>
+        <item name="widgetsTheme">@style/WidgetContainerTheme.Glow</item>
         <item name="pageIndicatorDotColor">@color/page_indicator_dot_color_light</item>
     </style>
 </resources>

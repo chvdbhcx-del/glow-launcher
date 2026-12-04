@@ -32,10 +32,12 @@ class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_
         const val DEPTH_15_PERCENT = 0.15f
 
         private val STATE_FLAGS =
+            // Glow: the workspace stays accessible so TalkBack reaches the "Remove" actions,
+            // and the status bar keeps its shade (edit mode is the home screen with badges)
             (FLAG_MULTI_PAGE or
-                FLAG_WORKSPACE_INACCESSIBLE or
                 FLAG_DISABLE_RESTORE or
-                FLAG_WORKSPACE_ICONS_CAN_BE_DRAGGED)
+                FLAG_WORKSPACE_ICONS_CAN_BE_DRAGGED or
+                FLAG_HAS_SYS_UI_SCRIM)
     }
 
     override fun getTransitionDuration(context: ActivityContext, isToState: Boolean) = 220

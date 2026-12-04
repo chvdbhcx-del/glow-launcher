@@ -33,6 +33,7 @@ import android.widget.Button
 import android.widget.TextView
 import com.android.launcher3.R
 import com.android.launcher3.util.Themes
+import app.lawnchair.preferences2.firstCached
 import kotlin.math.max
 
 /**
@@ -45,7 +46,20 @@ import kotlin.math.max
  */
 object GlowGlass {
 
+    /** Glow violet: the default accent and the fallback when the theme has none. */
     const val ACCENT = 0xFFB14FE8.toInt()
+
+    /** The accent the user picked (Themes or Settings > Colors), falling back to [ACCENT]. */
+    @JvmStatic
+    fun accent(context: Context): Int = runCatching {
+        val prefs = app.lawnchair.preferences2.PreferenceManager2.getInstance(context)
+        val option = prefs.accentColor.firstCached(prefs)
+        if (option is app.lawnchair.theme.color.ColorOption.Default) {
+            ACCENT
+        } else {
+            option.colorPreferenceEntry.lightColor(context).takeIf { Color.alpha(it) != 0 } ?: ACCENT
+        }
+    }.getOrDefault(ACCENT)
 
     /** Text and glyphs on glass. */
     const val ON_GLASS = 0xFFFFFFFF.toInt()
@@ -57,6 +71,29 @@ object GlowGlass {
      * Glow motion tokens. Everything that opens uses [ENTER] (fast start, long soft
      * landing), everything that closes uses [EXIT]; small pop-ups get [POP].
      */
+    /**
+     * Glow's type scale (sp). Every Glow surface picks from these instead of its own
+     * in-between sizes (14.5, 15.5, 16.5, 21…), so the same role reads the same everywhere.
+     */
+    object Type {
+        /** Page titles (Wallpapers, Wallpaper & themes), like the settings' large title. */
+        const val PAGE_TITLE = 28f
+        /** Sheet and overlay titles (Customize, Move to folder, a library category). */
+        const val SHEET_TITLE = 22f
+        /** Card titles (theme names). */
+        const val HEADLINE = 18f
+        /** List rows, menu items, plain sentences. */
+        const val BODY = 16f
+        /** Buttons, chips and sheet choices. */
+        const val BUTTON = 15f
+        /** Secondary lines under a title, quiet links. */
+        const val SUBTITLE = 14f
+        /** Tabs, tile labels, section letters. */
+        const val LABEL = 13f
+        /** Small captions under previews, the A–Z index. */
+        const val CAPTION = 12f
+    }
+
     object Motion {
         const val SHORT = 180L
         const val MEDIUM = 280L
@@ -79,11 +116,21 @@ object GlowGlass {
         TILE(40, 70, 34),
 
         /** Pills: Edit / Done, A–Z, Categories. */
-        PILL(70, 110, 90),
+        PILL(70, 150, 90),
 
-        /** Opened category card. */
-        CARD(64, 96, 50),
+        /** Opened category card (25% white left its white names at ~3.4:1 on the library). */
+        CARD(40, 96, 50),
     }
+
+    /**
+     * Surface of the dark bottom sheets (Customize, Move to folder, welcome, confirmations).
+     * Measured on the emulator (no window blur): at 65%, 84% and even 97% the icons and
+     * labels under the sheet showed as crisp ghosts between its rows. Without blur the sheet
+     * is solid; with blur the little that shows through is smeared and reads as glass.
+     */
+    @JvmStatic
+    fun sheetColor(canBlur: Boolean): Int =
+        android.graphics.Color.argb(if (canBlur) 238 else 255, 34, 30, 44)
 
     fun dp(context: Context, value: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics).toInt()
@@ -138,7 +185,10 @@ object GlowGlass {
             includeFontPadding = false
             maxLines = 1
             val inset = max(0, (dp(context, MIN_TOUCH_DP) - dp(context, heightDp)) / 2)
-            val glass = GlowGlassDrawable(context, dp(context, heightDp) / 2f, Level.PILL)
+            // Smoked glass on every wallpaper: one flag per wallpaper can't see that the pill
+            // sits on its light part, and white text on white frost is unreadable
+            val glass = GlowGlassDrawable(context, dp(context, heightDp) / 2f, Level.PILL, onLight = true)
+            setShadowLayer(dp(context, 2).toFloat(), 0f, dp(context, 1).toFloat(), 0x40000000)
             if (realBlur) glass.bindBlur(this)
             // setBackground() replaces the padding with the drawable's, so pad afterwards
             background = InsetDrawable(glass, 0, inset, 0, inset)

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <app.lawnchair.allapps.views.SearchResultSearchSettings xmlns:android="http://schemas.android.com/apk/res/android"
+    android:theme="@style/GlowSearchResultOverlay"
     android:id="@+id/search_result_search_settings"
     android:layout_width="match_parent"
     android:layout_height="@dimen/search_result_text_height"
@@ -15,6 +16,7 @@
         android:clickable="true"
         android:layout_height="@dimen/search_box_height"
         android:src="@drawable/ic_setting"
+        android:tint="#D9FFFFFF"
         android:textStyle="normal"
         android:contentDescription="@string/settings" />
 

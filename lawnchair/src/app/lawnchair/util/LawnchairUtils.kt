@@ -31,6 +31,7 @@ import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
@@ -152,6 +153,14 @@ fun overrideAllAppsTextColor(textView: TextView) {
     val context = textView.context
     val luminance = getAllAppsBaseColor(context, ColorTokens.AllAppsScrimColor.resolveColor(context)).luminance
     val opacity = PreferenceManager.getInstance(context).drawerOpacity.get()
+    // Glow: the library glass is dark violet unless a custom drawer colour is picked, so app
+    // names are white there (the light theme's dark grey read poorly in search results)
+    val glowGlass = PreferenceManager2.getInstance(context).appDrawerBackgroundColor.firstCached()
+        .colorPreferenceEntry.lightColor.invoke(context) == 0
+    if (glowGlass || luminance < 0.5f) {
+        textView.setTextColor(Color.WHITE)
+        return
+    }
     if (luminance > 0.5f || opacity <= 0.3f) {
         textView.setTextColor(Themes.getAttrColor(context, R.attr.allAppsAlternateTextColor))
     }
@@ -225,16 +234,28 @@ fun resolveFolderBackgroundColor(context: Context): Int {
     return if (custom != 0) {
         custom
     } else {
-        ColorTokens.FolderBackgroundColor.resolveColor(context)
+        // Glow: dark violet frosted glass on every wallpaper (labels on it are white)
+        GLOW_FOLDER_GLASS
     }
 }
+
+/** Glow's App Library tint (with the drawer opacity setting): neutral graphite, chosen by the user. */
+const val GLOW_LIBRARY_GLASS = 0xFF1C1C20.toInt()
+
+/** Glow's default folder panel colour, used with the folder opacity setting. */
+const val GLOW_FOLDER_GLASS = 0xFF2A1E3C.toInt()
+
+/** True when the folder uses Glow's dark glass, so its labels must be white. */
+fun usesGlowFolderGlass(context: Context): Boolean = getCustomFolderColor(context) == 0
 
 /** Apply Lawnchair custom allapps colour to the provided colour */
 private fun getAllAppsBaseColor(context: Context, defaultColor: Int): Int {
     val prefs2 = PreferenceManager2.getInstance(context)
     val colorOptions: ColorOption = prefs2.appDrawerBackgroundColor.firstCached()
     val color = colorOptions.colorPreferenceEntry.lightColor.invoke(context)
-    val baseColor = if (color != 0) color else defaultColor
+    // Glow: the App Library always uses white text, so its glass is tinted dark violet; the
+    // theme's light surface under 30% tint left white labels at ~1.5:1 over light skies
+    val baseColor = if (color != 0) color else GLOW_LIBRARY_GLASS
     return ColorUtils.setAlphaComponent(baseColor, 255)
 }
 

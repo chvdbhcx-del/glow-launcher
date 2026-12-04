@@ -71,7 +71,6 @@ import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem
 import com.android.launcher3.allapps.SearchUiManager
 import com.android.launcher3.allapps.search.AllAppsSearchBarController
 import com.android.launcher3.search.SearchCallback
-import com.android.launcher3.util.Themes
 import com.android.systemui.shared.system.BlurUtils
 import java.util.Locale
 import kotlin.math.max
@@ -138,6 +137,11 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
         input = ViewCompat.requireViewById(this, R.id.input)
         input.setHint(R.string.glow_library_search_hint)
+        // Glow: the search pill is light glass in day and night mode, so its text stays dark;
+        // the theme's light tertiary colour made the placeholder vanish in dark mode
+        input.setTextColor(GLOW_PILL_TEXT)
+        input.setHintTextColor(GLOW_PILL_HINT)
+        hint.setTextColor(GLOW_PILL_HINT)
 
         qsbShell = ViewCompat.requireViewById(this, R.id.qsb_shell)
 
@@ -332,7 +336,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                 if (input.text.isNullOrEmpty() && input.hasFocus() && !input.isResetting) {
                     searchAlgorithm?.doZeroStateSearch(this)
                 }
-                if (input.text.toString() == "/lawnchairdebug") {
+                if (input.text.toString() == "/glowdebug") {
                     val enableDebugMenu = prefs.enableDebugMenu
                     enableDebugMenu.set(!enableDebugMenu.get())
                     launcher.stateManager.goToState(LauncherState.NORMAL)
@@ -346,7 +350,9 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             },
         )
 
-        hideSearchBar = prefs2.hideAppDrawerSearchBar.firstCached()
+        // Glow: the App Library always keeps its search field, the "Search" pill types into it
+        hideSearchBar = prefs2.hideAppDrawerSearchBar.firstCached() &&
+            !app.lawnchair.allapps.GlowSideLibrary.isEnabled(launcher)
         if (hideSearchBar) {
             // GONE so top margin/height do not reserve empty space above the app list.
             isGone = true
@@ -423,7 +429,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             focusedLowerCase.matches(Regex("^[\\x00-\\x7F]*$")) &&
             focusedLowerCase.startsWith(inputLowerCase)
         ) {
-            val hintColor = Themes.getAttrColor(context, android.R.attr.textColorTertiary)
+            val hintColor = GLOW_PILL_HINT
             val hintText = SpannableStringBuilder(inputString)
                 .append(focusedLowerCase.substring(inputLowerCase.length))
             hintText.setSpan(ForegroundColorSpan(Color.TRANSPARENT), 0, inputLowerCase.length, SPAN_POINT_MARK)
@@ -614,3 +620,6 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         requestLayout()
     }
 }
+
+private const val GLOW_PILL_TEXT = 0xDE000000.toInt()
+private const val GLOW_PILL_HINT = 0x99000000.toInt()
