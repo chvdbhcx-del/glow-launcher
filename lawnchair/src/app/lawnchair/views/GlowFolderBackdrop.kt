@@ -169,7 +169,9 @@ object GlowFolderBackdrop {
             isFocusable = false
             background = ScrimDrawable(this)
         }
-        val lp = InsettableFrameLayout.LayoutParams(
+        // BaseDragLayer.LayoutParams: any other kind is converted by the drag layer and
+        // loses ignoreInsets, and the dim then stops below the status bar
+        val lp = com.android.launcher3.views.BaseDragLayer.LayoutParams(
             InsettableFrameLayout.LayoutParams.MATCH_PARENT,
             InsettableFrameLayout.LayoutParams.MATCH_PARENT,
         ).apply { ignoreInsets = true }

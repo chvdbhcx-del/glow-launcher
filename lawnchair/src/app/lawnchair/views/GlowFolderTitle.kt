@@ -31,14 +31,17 @@ import java.util.WeakHashMap
 
 /**
  * iOS-style title of an open folder: large bold white name floating above the glass
- * panel instead of inside it. A tap on it renames the folder (the panel's own name field
+ * panel (left-aligned with its content) instead of inside it. A tap on it renames the folder (the panel's own name field
  * takes over while typing).
  */
 object GlowFolderTitle {
 
     private const val HEIGHT_DP = 52
-    private const val GAP_DP = 14
-    private const val TEXT_SP = 30f
+    private const val GAP_DP = 18
+    private const val TEXT_SP = 28f
+
+    /** iOS 26: the name lines up with the panel's content, not centred. */
+    private const val INSET_DP = 22
 
     private val titles = WeakHashMap<View, TextView>()
 
@@ -58,13 +61,12 @@ object GlowFolderTitle {
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SP)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+            gravity = Gravity.START or Gravity.BOTTOM
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             includeFontPadding = false
             setShadowLayer(dp(folder, 6).toFloat(), 0f, dp(folder, 1).toFloat(), 0x55000000)
-            val side = dp(folder, 8)
-            setPadding(side, 0, side, 0)
+            setPaddingRelative(dp(folder, INSET_DP), 0, dp(folder, 8), 0)
             setOnClickListener(onClick)
             contentDescription = text
         }

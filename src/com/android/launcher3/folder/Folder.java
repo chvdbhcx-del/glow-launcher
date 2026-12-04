@@ -344,6 +344,12 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mBackground = DrawableTokens.RoundRectFolder.resolve(getContext());
         mBackground.setColor(LawnchairUtilsKt.resolveFolderBackgroundColor(getContext()));
         var alpha = LawnchairUtilsKt.getFolderBackgroundAlpha(getContext());
+        if (LawnchairUtilsKt.usesGlowFolderGlass(getContext())) {
+            // Glow (iOS 26): a light frost panel with a bright rim, not a dark slab
+            alpha = Math.round(alpha * LawnchairUtilsKt.GLOW_FOLDER_FROST);
+            mBackground.setStroke(Math.max(1, Math.round(
+                    getResources().getDisplayMetrics().density * 1.5f)), android.graphics.Color.WHITE);
+        }
         mBackground.setAlpha(alpha);
 
         mContent = findViewById(R.id.folder_content);
@@ -599,14 +605,14 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (mActivityContext instanceof Launcher) {
             app.lawnchair.views.GlowFolderTitle.update(this, mInfo.title);
             app.lawnchair.views.GlowFolderTitle.setEditing(this, false);
-            mFolderName.setAlpha(0f);
+            mFolderName.setVisibility(View.INVISIBLE);
         }
         return true;
     }
 
     /** Glow: a tap on the floating title renames the folder in the panel's name field. */
     private void glowStartRename() {
-        mFolderName.setAlpha(1f);
+        mFolderName.setVisibility(View.VISIBLE);
         app.lawnchair.views.GlowFolderTitle.setEditing(this, true);
         mFolderName.requestFocus();
         mFolderName.showKeyboard();
@@ -924,7 +930,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                     app.lawnchair.views.GlowFolderBackdrop.show(glowLauncher);
                     // iOS: the name floats above the panel; the field in the panel only
                     // shows up while renaming
-                    mFolderName.setAlpha(0f);
+                    mFolderName.setVisibility(View.INVISIBLE);
                     app.lawnchair.views.GlowFolderTitle.show(Folder.this, mInfo.title,
                             v -> glowStartRename());
                 }
@@ -1846,7 +1852,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     public void onFocusChange(View v, boolean hasFocus) {
         if (v == mFolderName) {
             if (hasFocus && mActivityContext instanceof Launcher) {
-                mFolderName.setAlpha(1f);
+                mFolderName.setVisibility(View.VISIBLE);
                 app.lawnchair.views.GlowFolderTitle.setEditing(this, true);
             }
             if (hasFocus) {

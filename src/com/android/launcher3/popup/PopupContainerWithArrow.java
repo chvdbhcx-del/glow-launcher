@@ -664,6 +664,11 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
     }
 
     @Override
+    protected boolean preferBelowIcon() {
+        return isGlowStyle();
+    }
+
+    @Override
     protected boolean shouldAddArrow() {
         return !isGlowStyle() && super.shouldAddArrow();
     }
@@ -690,6 +695,8 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
     protected void animateOpen() {
         if (isGlowStyle() && mOriginalIcon != null) {
             app.lawnchair.views.GlowPopupStyle.showBackdrop(this, mOriginalIcon);
+            // iOS hides the pressed icon's name while its menu is open
+            mOriginalIcon.setTextVisibility(false);
         }
         super.animateOpen();
     }

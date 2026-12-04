@@ -40,11 +40,13 @@ import com.android.launcher3.shortcuts.DeepShortcutView
 import java.util.WeakHashMap
 
 /**
- * The app long-press menu in the Glow (iOS 26) style:
+ * The app long-press menu in the Glow (iOS 26) style, matched against a screen recording
+ * of iOS 26:
  *
- * - one dark frosted card with large corners, no arrow pointing at the icon,
- * - rows with the label on the left and the glyph on the right, hairlines between rows,
- *   a thicker band between groups (app shortcuts / system actions),
+ * - one light frosted card (white frost over the blurred home screen) with large corners,
+ *   no arrow pointing at the icon, opening below the icon when there is room,
+ * - rows with the glyph on the left and the label after it, no hairlines; a little air
+ *   between groups (app shortcuts / system actions),
  * - destructive actions (Remove, Uninstall) in red,
  * - the menu springs out of the pressed icon and shrinks back into it,
  * - behind it the home screen and the wallpaper blur and dim, the pressed icon stays sharp.
@@ -52,12 +54,13 @@ import java.util.WeakHashMap
 object GlowPopupStyle {
 
     private const val WIDTH_DP = 250
-    private const val ROW_DP = 48
-    private const val RADIUS_DP = 22f
-    private const val SIDE_DP = 16
+    private const val ROW_DP = 44
+    const val RADIUS_DP = 26f
+    private const val SIDE_DP = 20
     private const val GLYPH_DP = 20
-    private const val SHORTCUT_ICON_DP = 26
-    private const val GROUP_GAP_DP = 6
+    private const val SHORTCUT_ICON_DP = 22
+    private const val GLYPH_GAP_DP = 14
+    private const val GROUP_GAP_DP = 8
 
     private const val DESTRUCTIVE = 0xFFFF5A52.toInt()
 
@@ -82,23 +85,32 @@ object GlowPopupStyle {
     // Look
     // -----------------------------------------------------------------------------------
 
+    /**
+     * The menu card: white frost over the blurred backdrop (iOS 26 menus are light glass,
+     * brighter than what is behind them). Without window blur the frost would show crisp
+     * icons through it, so it falls back to Glow's opaque dark glass.
+     */
+    @JvmStatic
+    fun menuGlass(context: android.content.Context, canBlur: Boolean): GlowGlassDrawable {
+        val radius = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, RADIUS_DP, context.resources.displayMetrics)
+        return if (canBlur) {
+            GlowGlassDrawable(context, radius, GlowGlass.Level.CARD, false, 64)
+        } else {
+            GlowGlassDrawable(context, radius, GlowGlass.Level.CARD, true, 238)
+        }
+    }
+
     /** Restyles the menu and its rows. Safe to call again after rows were added. */
     @JvmStatic
     fun restyle(popup: LinearLayout) {
         if (popup.getTag(R.id.glow_popup_styled) == null) {
             popup.setTag(R.id.glow_popup_styled, true)
             val canBlur = GlowBlur.isAvailable(popup)
-            popup.background = GlowGlassDrawable(
-                popup.context,
-                dp(popup, RADIUS_DP).toFloat(),
-                GlowGlass.Level.CARD,
-                true,
-                if (canBlur) 150 else 238,
-            ).also { if (canBlur) it.bindBlur(popup, 30) }
+            popup.background = menuGlass(popup.context, canBlur).also { if (canBlur) it.bindBlur(popup, 30) }
             popup.clipToOutline = true
             popup.elevation = 0f
             popup.dividerDrawable = GradientDrawable().apply {
-                setColor(Color.argb(70, 0, 0, 0))
+                setColor(Color.TRANSPARENT)
                 setSize(1, dp(popup, GROUP_GAP_DP))
             }
             popup.showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
@@ -136,11 +148,8 @@ object GlowPopupStyle {
             group.setOnHierarchyChangeListener(RestyleOnChange(popup))
         }
         if (group.orientation == LinearLayout.VERTICAL) {
-            group.dividerDrawable = GradientDrawable().apply {
-                setColor(Color.argb(46, 255, 255, 255))
-                setSize(1, maxOf(1, (group.resources.displayMetrics.density * 0.5f).toInt()))
-            }
-            group.showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+            group.showDividers = LinearLayout.SHOW_DIVIDER_NONE
+            group.setPadding(0, dp(group, 4), 0, dp(group, 4))
         }
         for (i in 0 until group.childCount) {
             when (val child = group.getChildAt(i)) {
@@ -172,18 +181,18 @@ object GlowPopupStyle {
         (icon.layoutParams as? FrameLayout.LayoutParams)?.let {
             it.width = iconSize
             it.height = iconSize
-            it.gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            it.marginStart = 0
-            it.marginEnd = dp(row, SIDE_DP)
+            it.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            it.marginStart = dp(row, SIDE_DP)
+            it.marginEnd = 0
             icon.layoutParams = it
         }
         if (isSystem) icon.backgroundTintList = ColorStateList.valueOf(color)
         text.minHeight = dp(row, ROW_DP)
         text.minimumHeight = dp(row, ROW_DP)
         text.setPaddingRelative(
-            dp(row, SIDE_DP),
+            dp(row, SIDE_DP) + iconSize + dp(row, GLYPH_GAP_DP),
             text.paddingTop,
-            dp(row, SIDE_DP) * 2 + iconSize,
+            dp(row, SIDE_DP),
             text.paddingBottom,
         )
         text.setTextColor(color)
@@ -273,7 +282,7 @@ object GlowPopupStyle {
             scaleType = ImageView.ScaleType.FIT_XY
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        val lp = com.android.launcher3.InsettableFrameLayout.LayoutParams(size, size).apply {
+        val lp = com.android.launcher3.views.BaseDragLayer.LayoutParams(size, size).apply {
             ignoreInsets = true
             gravity = Gravity.TOP or Gravity.START
         }
@@ -283,7 +292,7 @@ object GlowPopupStyle {
         iconCopies[popup] = copy
         // The pressed icon lifts a little while the menu comes out of it
         if (GlowGlass.animationsEnabled()) {
-            copy.animate().scaleX(1.06f).scaleY(1.06f)
+            copy.animate().scaleX(1.04f).scaleY(1.04f)
                 .setDuration(GlowGlass.Motion.MEDIUM)
                 .setInterpolator(GlowGlass.Motion.POP)
                 .start()
