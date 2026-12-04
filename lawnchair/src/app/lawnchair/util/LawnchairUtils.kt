@@ -239,8 +239,8 @@ fun resolveFolderBackgroundColor(context: Context): Int {
     }
 }
 
-/** Glow's App Library tint (with the drawer opacity setting). */
-const val GLOW_LIBRARY_GLASS = 0xFF1C1428.toInt()
+/** Glow's App Library tint (with the drawer opacity setting): neutral graphite, chosen by the user. */
+const val GLOW_LIBRARY_GLASS = 0xFF1C1C20.toInt()
 
 /** Glow's default folder panel colour, used with the folder opacity setting. */
 const val GLOW_FOLDER_GLASS = 0xFF2A1E3C.toInt()
