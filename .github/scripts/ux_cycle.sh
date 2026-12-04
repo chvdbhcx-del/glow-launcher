@@ -191,6 +191,10 @@ adb shell cmd uimode night yes
 sleep 4
 home 3
 shot 20-dark-home 2
+tap_text "Google" && { shot 20b-dark-folder 3; back; }
+adb shell input swipe $((W * 88 / 100)) $((H / 2)) $((W * 8 / 100)) $((H / 2)) 220
+shot 20c-dark-library 3
+home
 adb shell am start -n "$PKG/app.lawnchair.ui.preferences.PreferenceActivity"
 shot 21-dark-settings 4
 home

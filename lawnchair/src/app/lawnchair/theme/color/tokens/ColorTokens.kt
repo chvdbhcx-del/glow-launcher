@@ -143,7 +143,9 @@ object ColorTokens {
 
     @JvmField val FolderPaginationColor = DayNightColorToken(Accent1_600, Accent1_200)
 
-    @JvmField val FolderPreviewColor = DayNightColorToken(Accent2_200, Neutral1_900.setLStar(12.0))
+    // Glow: in dark mode the folder tile was near-black (L*12) and read as a hole in the
+    // home screen next to the glass dock; it keeps the same glass, only a little deeper
+    @JvmField val FolderPreviewColor = DayNightColorToken(Accent2_200, Accent2_200.setLStar(62.0))
 
     // Glow: app menus sit right on top of icons and labels; any see-through let them ghost
     // through the menu text (0.84, then 0.96 on the emulator), so the menu is solid
