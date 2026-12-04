@@ -141,7 +141,19 @@ done
 home
 adb shell input swipe $((W / 2)) $((H * 30 / 100)) $((W / 2)) $((H * 30 / 100)) 1500
 sleep 2
-SUB=1 tap_text "Remove Photos" && shot 14-remove-confirm 2
+# The "−" badge is drawn by the grid (no view of its own): tap the top-left of the icon
+dump
+xy=$(python3 - <<'PY'
+import re
+xml = open("ui.xml", encoding="utf-8").read()
+for node in re.findall(r"<node [^>]*>", xml):
+    if 'content-desc="Photos"' in node:
+        x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+        print(x1 + (x2 - x1) * 20 // 100, y1 + (y2 - y1) * 11 // 100)
+        break
+PY
+)
+[ -n "$xy" ] && adb shell input tap $xy && shot 14-remove-confirm 2
 back; back; home
 
 adb shell am start -n "$PKG/app.lawnchair.ui.preferences.PreferenceActivity"
@@ -152,13 +164,16 @@ adb shell input swipe $((W / 2)) $((H * 25 / 100)) $((W / 2)) $((H * 85 / 100)) 
 sleep 1
 i=0
 # Tap the subtitles: titles such as "Home screen" also exist as category headers
-for page in "Colors, icon packs, notification dots" "Feed, grid, icons" "Search bar, icon count" "Hidden apps, icons" "Row and column count" "Taps and swipes" "Backup and info"; do
+for page in "Colors, icon packs, notification dots" "Feed, grid, icons" "Search bar, icon count" "Hidden apps, icons" "Row and column count" "Taps and swipes" "Backup and restore"; do
   i=$((i + 1))
-  if tap_text "$page"; then
+  tap_text "$page" || { adb shell input swipe $((W / 2)) $((H * 80 / 100)) $((W / 2)) $((H * 25 / 100)) 400; sleep 1; tap_text "$page"; }
+  if [ $? -eq 0 ]; then
     shot "09-settings-$i" 3
     adb shell input swipe $((W / 2)) $((H * 80 / 100)) $((W / 2)) $((H * 25 / 100)) 400
     shot "09-settings-$i-scrolled" 2
     back 2
+    adb shell input swipe $((W / 2)) $((H * 25 / 100)) $((W / 2)) $((H * 85 / 100)) 300
+    sleep 1
   fi
 done
 home
