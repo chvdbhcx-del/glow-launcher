@@ -756,6 +756,8 @@ class GlowAppLibraryView @JvmOverloads constructor(
             .inflate(R.layout.glow_list_icon, holder, false) as BubbleTextView
         icon.applyFromApplicationInfo(app)
         icon.setTextVisibility(false)
+        // No vertical centring: it reserves room for the hidden label and lifts the icon
+        icon.setCenterVertically(false)
         icon.compoundDrawablePadding = 0
         icon.setPadding(0, 0, 0, 0)
         icon.isClickable = false

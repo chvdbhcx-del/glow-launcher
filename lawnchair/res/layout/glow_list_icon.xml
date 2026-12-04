@@ -6,4 +6,4 @@
     android:id="@+id/icon"
     launcher:iconDisplay="all_apps"
     launcher:iconSizeOverride="42dp"
-    launcher:centerVertically="true" />
+    launcher:centerVertically="false" />
