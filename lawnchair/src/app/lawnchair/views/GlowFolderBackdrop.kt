@@ -48,8 +48,11 @@ import java.lang.ref.WeakReference
  */
 object GlowFolderBackdrop {
 
-    private const val OPEN_MS = 280L
-    private const val CLOSE_MS = 220L
+    // Measured on the iOS 26 recording: folder ~220ms, long-press menu ~150ms
+    private const val OPEN_MS = 220L
+    private const val CLOSE_MS = 200L
+    private const val MENU_OPEN_MS = 150L
+    private const val MENU_CLOSE_MS = 140L
     private const val BLUR_DP = 22f
     private const val WALLPAPER_BLUR_DP = 40
     private const val BLUR_STEPS = 8
@@ -80,7 +83,7 @@ object GlowFolderBackdrop {
         owners.add(owner)
         // Whoever was waiting for the backdrop to clear is not going to see that now
         flushHidden()
-        animateTo(launcher, 1f, OPEN_MS)
+        animateTo(launcher, 1f, if (owner === FOLDER) OPEN_MS else MENU_OPEN_MS)
         return true
     }
 
@@ -100,7 +103,7 @@ object GlowFolderBackdrop {
         }
         done?.let { onHidden.add { it.run() } }
         if (animate && GlowGlass.animationsEnabled()) {
-            animateTo(launcher, 0f, CLOSE_MS)
+            animateTo(launcher, 0f, if (owner === FOLDER) CLOSE_MS else MENU_CLOSE_MS)
         } else {
             animator?.cancel()
             animator = null

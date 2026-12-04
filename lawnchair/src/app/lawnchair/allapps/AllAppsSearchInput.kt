@@ -137,7 +137,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
         input = ViewCompat.requireViewById(this, R.id.input)
         input.setHint(R.string.glow_library_search_hint)
-        // Glow: the search pill is light glass in day and night mode, so its text stays dark;
+        // Glow: the search pill is glass over the dark library (iOS 26), so its text is white;
         // the theme's light tertiary colour made the placeholder vanish in dark mode
         input.setTextColor(GLOW_PILL_TEXT)
         input.setHintTextColor(GLOW_PILL_HINT)
@@ -621,5 +621,5 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
     }
 }
 
-private const val GLOW_PILL_TEXT = 0xDE000000.toInt()
-private const val GLOW_PILL_HINT = 0x99000000.toInt()
+private const val GLOW_PILL_TEXT = 0xFFFFFFFF.toInt()
+private const val GLOW_PILL_HINT = 0xB3FFFFFF.toInt()

@@ -87,7 +87,8 @@ object GlowFolderTitle {
             view.scaleX = 0.92f
             view.scaleY = 0.92f
             view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-                .setDuration(GlowGlass.Motion.MEDIUM)
+                .setStartDelay(80)
+                .setDuration(GlowGlass.Motion.MEDIUM - 60)
                 .setInterpolator(GlowGlass.Motion.ENTER)
                 .start()
         }

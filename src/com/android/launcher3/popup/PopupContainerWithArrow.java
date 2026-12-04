@@ -525,6 +525,18 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
 
     @Override
     protected void getTargetObjectLocation(Rect outPos) {
+        if (isGlowStyle()) {
+            // Glow: the icon's real drawn bounds (App Library tiles draw small icons with an
+            // icon size override, and the drawable bounds put the menu over the icon)
+            float scale = getPopupContainer().getDescendantRectRelativeToSelf(mOriginalIcon, outPos);
+            Rect icon = new Rect();
+            mOriginalIcon.getIconBounds(icon);
+            int left = outPos.left + Math.round(icon.left * scale);
+            int top = outPos.top + Math.round(icon.top * scale);
+            outPos.set(left, top, left + Math.round(icon.width() * scale),
+                    top + Math.round(icon.height() * scale));
+            return;
+        }
         getPopupContainer().getDescendantRectRelativeToSelf(mOriginalIcon, outPos);
         outPos.top += mOriginalIcon.getPaddingTop();
         outPos.left += mOriginalIcon.getPaddingLeft();

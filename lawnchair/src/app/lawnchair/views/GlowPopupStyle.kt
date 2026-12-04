@@ -59,6 +59,9 @@ object GlowPopupStyle {
     private const val SIDE_DP = 20
     private const val GLYPH_DP = 20
     private const val SHORTCUT_ICON_DP = 22
+    private const val OPEN_SCALE_MS = 220L
+    private const val OPEN_ALPHA_MS = 90L
+    private const val CLOSE_MS = 140L
     private const val GLYPH_GAP_DP = 14
     private const val GROUP_GAP_DP = 8
 
@@ -236,18 +239,21 @@ object GlowPopupStyle {
         val scaleY = ObjectAnimator.ofFloat(popup, View.SCALE_Y, from, to)
         val alpha: Animator = ObjectAnimator.ofFloat(popup, View.ALPHA, if (isOpening) 0f else 1f, if (isOpening) 1f else 0f)
         if (isOpening) {
-            scaleX.duration = GlowGlass.Motion.LONG - 40
-            scaleY.duration = GlowGlass.Motion.LONG - 40
-            scaleX.interpolator = GlowGlass.Motion.POP
-            scaleY.interpolator = GlowGlass.Motion.POP
-            alpha.duration = 140
+            // iOS 26 (screen recording, 60fps): ~200ms grow with a slight overshoot,
+            // content readable after ~90ms.
+            val pop = android.view.animation.OvershootInterpolator(1.1f)
+            scaleX.duration = OPEN_SCALE_MS
+            scaleY.duration = OPEN_SCALE_MS
+            scaleX.interpolator = pop
+            scaleY.interpolator = pop
+            alpha.duration = OPEN_ALPHA_MS
             alpha.interpolator = GlowGlass.Motion.STANDARD
         } else {
-            scaleX.duration = GlowGlass.Motion.SHORT
-            scaleY.duration = GlowGlass.Motion.SHORT
+            scaleX.duration = CLOSE_MS
+            scaleY.duration = CLOSE_MS
             scaleX.interpolator = GlowGlass.Motion.EXIT
             scaleY.interpolator = GlowGlass.Motion.EXIT
-            alpha.duration = GlowGlass.Motion.SHORT
+            alpha.duration = CLOSE_MS
             alpha.interpolator = GlowGlass.Motion.EXIT
         }
         set.playTogether(scaleX, scaleY, alpha)

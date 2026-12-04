@@ -1760,6 +1760,7 @@ public class DeviceProfile {
      */
     private int mGlowSearchPillReserve;
     private static final float GLOW_SEARCH_PILL_RESERVE_DP = 40f;
+    private static final float GLOW_EXTRA_SIDE_FRACTION = 0.0195f;
 
     private void updateWorkspacePadding() {
         Rect padding = workspacePadding;
@@ -1818,6 +1819,12 @@ public class DeviceProfile {
                     + Math.round((paddingBottom - bottomHotseatReserve) * workspacePaddingVerticalFactor);
 
             paddingBottom += mGlowSearchPillReserve;
+            // Glow: iOS 26 keeps a wider outer margin on phones (icon edge ~7.3% of width).
+            if (mDeviceProperties.isPhone() && !inv.isFixedLandscape && !mIsResponsiveGrid) {
+                int glowSide = Math.round(mDeviceProperties.getWidthPx() * GLOW_EXTRA_SIDE_FRACTION);
+                paddingLeft += glowSide;
+                paddingRight += glowSide;
+            }
             padding.set(paddingLeft, paddingTop, paddingRight, paddingBottom);
         }
         insetPadding(workspacePadding, cellLayoutPaddingPx);
