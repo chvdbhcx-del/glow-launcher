@@ -61,6 +61,7 @@
     <string name="glow_dock_search_pill_note">Над доком включена кнопка «Поиск». Чтобы поставить строку поиска в док, выберите другой стиль индикатора страниц в разделе «Оформление».</string>
     <string name="glow_app_share">Поделиться</string>
     <string name="glow_theme_apply">Применить</string>
+    <string name="glow_theme_current">Выбрана</string>
     <string name="glow_theme_applied">Тема применена</string>
     <string name="glow_theme_more_settings">Иконки, формы и цвета</string>
     <string name="glow_theme_violet">Фиолетовое сияние</string>

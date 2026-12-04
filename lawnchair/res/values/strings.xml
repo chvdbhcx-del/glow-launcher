@@ -1106,7 +1106,7 @@
     <string name="glow_welcome_tips">Three gestures worth knowing</string>
     <string name="glow_welcome_start">Start</string>
     <string name="glow_settings_look">Look</string>
-    <string name="glow_settings_themes_description">Wallpaper and accent colour in one tap</string>
+    <string name="glow_settings_themes_description">Wallpaper and accent color in one tap</string>
     <string name="glow_settings_wallpapers_description">Glow wallpapers or your own picture</string>
     <string name="glow_settings_library">App Library and search</string>
     <string name="glow_settings_more">Backup and info</string>
@@ -1138,6 +1138,7 @@
     <string name="glow_dock_search_pill_note">The Search button above the dock is on. To use a search bar in the dock, pick another page indicator style in Customize.</string>
     <string name="glow_app_share">Share</string>
     <string name="glow_theme_apply">Apply</string>
+    <string name="glow_theme_current">In use</string>
     <string name="glow_theme_applied">Theme applied</string>
     <string name="glow_theme_more_settings">Icons, shapes and colors</string>
     <string name="glow_theme_violet">Violet glow</string>

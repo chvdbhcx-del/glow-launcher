@@ -95,8 +95,8 @@ object GlowGlass {
         /** Pills: Edit / Done, A–Z, Categories. */
         PILL(70, 150, 90),
 
-        /** Opened category card. */
-        CARD(64, 96, 50),
+        /** Opened category card (25% white left its white names at ~3.4:1 on the library). */
+        CARD(40, 96, 50),
     }
 
     /**
