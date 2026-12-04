@@ -106,10 +106,6 @@ home 3
 adb shell input swipe $((W / 2)) $((H * 70 / 100)) $((W / 2)) $((H * 25 / 100)) 250
 shot 04-after-swipe-up 3
 home
-adb shell input swipe $((W / 2)) $((H * 4 / 100)) $((W / 2)) $((H * 50 / 100)) 300
-shot 04b-swipe-down 2
-adb shell cmd statusbar collapse
-home
 
 # Edit mode
 edit_menu() {
@@ -165,6 +161,12 @@ for page in "Colors, icon packs, notification dots" "Feed, grid, icons" "Search 
     back 2
   fi
 done
+home
+
+# Swipe down on home (last, the shade otherwise stays in UI dumps)
+adb shell input swipe $((W / 2)) $((H * 4 / 100)) $((W / 2)) $((H * 50 / 100)) 300
+shot 04b-swipe-down 2
+adb shell cmd statusbar collapse
 home
 
 # Dark mode pass

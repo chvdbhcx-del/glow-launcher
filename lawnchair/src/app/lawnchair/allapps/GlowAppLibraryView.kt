@@ -590,8 +590,9 @@ class GlowAppLibraryView @JvmOverloads constructor(
                     includeFontPadding = false
                     setShadowLayer(dp(2).toFloat(), 0f, 0f, 0x88000000.toInt())
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(1)
-                    bottomMargin = dp(1)
+                    // A little air between letters: easier to aim at, reads less like a smear
+                    topMargin = dp(2)
+                    bottomMargin = dp(2)
                 })
             }
             var lastJump = -1
