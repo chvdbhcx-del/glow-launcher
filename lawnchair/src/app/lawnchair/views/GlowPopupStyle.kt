@@ -281,6 +281,13 @@ object GlowPopupStyle {
         copy.translationY = rect.top + bounds.top * scale
         dragLayer.addView(copy, GlowFolderBackdrop.indexAboveScrim(launcher).coerceIn(0, dragLayer.childCount), lp)
         iconCopies[popup] = copy
+        // The pressed icon lifts a little while the menu comes out of it
+        if (GlowGlass.animationsEnabled()) {
+            copy.animate().scaleX(1.06f).scaleY(1.06f)
+                .setDuration(GlowGlass.Motion.MEDIUM)
+                .setInterpolator(GlowGlass.Motion.POP)
+                .start()
+        }
     }
 
     /**
@@ -293,7 +300,15 @@ object GlowPopupStyle {
         val launcher = runCatching { Launcher.getLauncher(popup.context) }.getOrNull() ?: return
         val copy = iconCopies.remove(popup)
         val removeCopy = Runnable { (copy?.parent as? ViewGroup)?.removeView(copy) }
-        if (dragStarted) removeCopy.run()
+        if (dragStarted) {
+            removeCopy.run()
+        } else if (copy != null && GlowGlass.animationsEnabled()) {
+            copy.animate().cancel()
+            copy.animate().scaleX(1f).scaleY(1f)
+                .setDuration(GlowGlass.Motion.SHORT)
+                .setInterpolator(GlowGlass.Motion.EXIT)
+                .start()
+        }
         GlowFolderBackdrop.hide(launcher, popup, animate, if (dragStarted) null else removeCopy)
     }
 
