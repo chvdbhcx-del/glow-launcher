@@ -1181,6 +1181,7 @@
     <string name="glow_customize_size">Size</string>
     <string name="glow_customize_grid">Grid</string>
     <string name="glow_shape_rounded">Rounded</string>
+    <string name="glow_more_icon_packs">More icons</string>
     <string name="glow_shape_squircle">Squircle</string>
     <string name="glow_shape_circle">Circle</string>
     <string name="glow_shape_soft_square">Soft square</string>

@@ -18,6 +18,7 @@ package app.lawnchair.views
 
 import android.app.Dialog
 import android.content.Context
+import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -28,6 +29,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
@@ -250,7 +252,31 @@ class GlowCustomizeSheet(private val launcher: Launcher) {
             options += option
             row.addView(option)
         }
+        // Without this the tab is a single "System icons" tile and gives no hint where
+        // other styles come from: open the store's icon pack search
+        val more = ImageView(context).apply {
+            setImageResource(R.drawable.ic_glow_add)
+            scaleType = ImageView.ScaleType.CENTER
+        }
+        row.addView(option(more, launcher.getString(R.string.glow_more_icon_packs), selected = false).apply {
+            setOnClickListener { openIconPackStore() }
+        })
         return scroller(row)
+    }
+
+    private fun openIconPackStore() {
+        val query = Uri.encode("icon pack")
+        val intents = listOf(
+            Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=$query&c=apps")),
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/search?q=$query&c=apps")),
+        )
+        for (intent in intents) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { launcher.startActivity(intent) }.isSuccess) {
+                dismiss()
+                return
+            }
+        }
     }
 
     private fun shapePage(): View {

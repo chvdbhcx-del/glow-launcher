@@ -90,10 +90,10 @@
     <string name="glow_change_wallpaper">Сменить обои</string>
     <string name="glow_launcher_settings">Настройки</string>
     <string name="glow_remove_title">Удалить «%1$s»?</string>
-    <string name="glow_remove_app_message">Если убрать с экрана «Домой», приложение останется в библиотеке приложений.</string>
-    <string name="glow_remove_folder_message">Папка и её иконки будут убраны с экрана «Домой». Приложения останутся в библиотеке приложений.</string>
-    <string name="glow_remove_widget_message">Виджет будет убран с экрана «Домой».</string>
-    <string name="glow_remove_from_home">Убрать с экрана «Домой»</string>
+    <string name="glow_remove_app_message">Если убрать приложение с главного экрана, оно останется в библиотеке приложений.</string>
+    <string name="glow_remove_folder_message">Папка и её иконки будут убраны с главного экрана. Приложения останутся в библиотеке приложений.</string>
+    <string name="glow_remove_widget_message">Виджет будет убран с главного экрана.</string>
+    <string name="glow_remove_from_home">Убрать с главного экрана</string>
     <string name="glow_delete_app">Удалить приложение</string>
     <string name="glow_remove">Удалить</string>
     <string name="glow_cancel">Отменить</string>
@@ -104,6 +104,7 @@
     <string name="glow_customize_size">Размер</string>
     <string name="glow_customize_grid">Сетка</string>
     <string name="glow_shape_rounded">Скруглённая</string>
+    <string name="glow_more_icon_packs">Ещё иконки</string>
     <string name="glow_shape_squircle">Сквиркл</string>
     <string name="glow_shape_circle">Круг</string>
     <string name="glow_shape_soft_square">Мягкий квадрат</string>
@@ -121,7 +122,7 @@
     <string name="glow_indicator_none">Нет</string>
     <string name="glow_gesture_flashlight">Фонарик</string>
     <string name="glow_gesture_screenshot">Снимок экрана</string>
-    <string name="glow_gesture_edit_home">Редактировать экран «Домой»</string>
+    <string name="glow_gesture_edit_home">Изменить главный экран</string>
     <string name="glow_gesture_no_flashlight">На этом устройстве нет фонарика</string>
     <string name="glow_gesture_screenshot_a11y_hint">делать снимки экрана</string>
     <string name="glow_library_categories">Категории</string>
