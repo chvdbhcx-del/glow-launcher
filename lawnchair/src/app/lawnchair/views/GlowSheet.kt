@@ -126,11 +126,15 @@ class GlowSheet(private val activity: Activity) {
         body.addView(row)
     }
 
-    /** A full-width choice; [primary] fills it with the accent. */
+    /**
+     * A full-width choice; [primary] fills it with the accent. Buttons are centred;
+     * [alignStart] lines a choice up with a list of swatch rows (themes) instead.
+     */
     fun choice(
         label: CharSequence,
         primary: Boolean = false,
         swatch: Int? = null,
+        alignStart: Boolean = swatch != null,
         onClick: () -> Unit,
     ): GlowSheet = apply {
         val chip = TextView(activity).apply {
@@ -148,8 +152,7 @@ class GlowSheet(private val activity: Activity) {
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BUTTON)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            if (primary) gravity = Gravity.CENTER
+            gravity = if (alignStart && !primary) Gravity.CENTER_VERTICAL or Gravity.START else Gravity.CENTER
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
             setPadding(dp(18), 0, dp(18), 0)

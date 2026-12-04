@@ -120,7 +120,7 @@ object GlowHints {
             }
         }
         // Skipping is a quiet second choice, not the accent button that outshouts the looks
-        sheet.choice(launcher.getString(R.string.glow_welcome_keep)) {
+        sheet.choice(launcher.getString(R.string.glow_welcome_keep), alignStart = true) {
             sheet.dismiss()
             tips(launcher, null)
         }
