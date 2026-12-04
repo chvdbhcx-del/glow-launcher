@@ -85,6 +85,7 @@
     <string name="glow_library_other">Другое</string>
     <string name="glow_library_search_hint">Библиотека приложений</string>
     <string name="glow_edit">Изменить</string>
+    <string name="glow_edit_home_screen">Изменить экран «Домой»</string>
     <string name="glow_done">Готово</string>
     <string name="glow_add_widget">Добавить виджет</string>
     <string name="glow_change_wallpaper">Сменить обои</string>
