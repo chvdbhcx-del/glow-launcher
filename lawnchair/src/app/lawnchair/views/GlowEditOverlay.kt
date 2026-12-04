@@ -77,7 +77,7 @@ class GlowEditOverlay @JvmOverloads constructor(
         clipChildren = false
         clipToPadding = false
 
-        editButton = createPill(R.string.glow_edit) { showMenu() }
+        editButton = createPill(R.string.glow_edit, R.drawable.ic_glow_brush) { showMenu() }
         addView(
             editButton,
             LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START)
@@ -86,7 +86,7 @@ class GlowEditOverlay @JvmOverloads constructor(
                     marginStart = dp(18)
                 },
         )
-        doneButton = createPill(R.string.glow_done) {
+        doneButton = createPill(R.string.glow_done, R.drawable.ic_glow_check) {
             launcher.stateManager.goToState(LauncherState.NORMAL)
         }
         addView(
@@ -99,10 +99,24 @@ class GlowEditOverlay @JvmOverloads constructor(
         )
     }
 
-    /** Glass pill, 34dp tall to the eye, with a 48dp touch area and a button role for TalkBack. */
-    private fun createPill(@StringRes label: Int, onClick: (View) -> Unit) =
-        GlowGlass.pill(context, context.getString(label), PILL_HEIGHT, textSp = 16f, realBlur = true).apply {
-            minWidth = dp(72)
+    /**
+     * Glass pill with a glyph only (iOS 26: a brush on the left, a check mark on the right),
+     * 34dp tall to the eye, with a 48dp touch area; TalkBack reads [label].
+     */
+    private fun createPill(@StringRes label: Int, @DrawableRes icon: Int, onClick: (View) -> Unit) =
+        GlowGlass.pill(context, "", PILL_HEIGHT, textSp = 16f, realBlur = true).apply {
+            contentDescription = context.getString(label)
+            tooltipText = contentDescription
+            val glyph = context.getDrawable(icon)?.mutate()?.apply {
+                setTint(Color.WHITE)
+                setBounds(0, 0, dp(20), dp(20))
+            }
+            setCompoundDrawablesRelative(glyph, null, null, null)
+            compoundDrawablePadding = 0
+            val side = dp(21)
+            setPadding(side, 0, side, 0)
+            minWidth = 0
+            minimumWidth = 0
             setOnClickListener(onClick)
         }
 
@@ -122,9 +136,7 @@ class GlowEditOverlay @JvmOverloads constructor(
             orientation = LinearLayout.VERTICAL
             // Dark glass that blurs the wallpaper inside its own (animated) bounds, so the
             // blur grows together with the menu instead of popping in as a full-size box
-            background = GlowGlassDrawable(
-                context, dp(16).toFloat(), GlowGlass.Level.CARD, true, if (canBlur) 150 else 238,
-            ).also { if (canBlur) it.bindBlur(this, 30) }
+            background = GlowPopupStyle.menuGlass(context, canBlur).also { if (canBlur) it.bindBlur(this, 30) }
             clipToOutline = true
         }
         val items = listOf<Triple<Int, Int, () -> Unit>>(
@@ -146,23 +158,16 @@ class GlowEditOverlay @JvmOverloads constructor(
                 if (!animateMenu(list, editButton, show = false) { super.cancel() }) super.cancel()
             }
         }
-        items.forEachIndexed { index, (label, icon, action) ->
-            if (index > 0) {
-                list.addView(
-                    View(context).apply { setBackgroundColor(Color.argb(46, 255, 255, 255)) },
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        maxOf(1, (resources.displayMetrics.density * 0.5f).toInt()),
-                    ),
-                )
-            }
+        // iOS 26 menus: no hairlines, a little air at the top and bottom
+        list.setPadding(0, dp(6), 0, dp(6))
+        items.forEach { (label, icon, action) ->
             list.addView(
                 menuRow(label, icon) {
                     // Close at once: the action may open a sheet or another screen
                     dialog.dismiss()
                     action()
                 },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(50)),
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)),
             )
         }
 
@@ -229,7 +234,7 @@ class GlowEditOverlay @JvmOverloads constructor(
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), 0, dp(16), 0)
+            setPadding(dp(20), 0, dp(16), 0)
             isClickable = true
             isFocusable = true
             val ta = context.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
@@ -237,6 +242,16 @@ class GlowEditOverlay @JvmOverloads constructor(
             ta.recycle()
             setOnClickListener { onClick() }
             GlowGlass.asButton(this)
+            // iOS 26: the glyph leads, the label follows
+            addView(
+                ImageView(context).apply {
+                    setImageResource(icon)
+                    setColorFilter(Color.WHITE)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+                },
+                LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(14) },
+            )
             addView(
                 TextView(context).apply {
                     setText(label)
@@ -245,15 +260,6 @@ class GlowEditOverlay @JvmOverloads constructor(
                     maxLines = 1
                 },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
-            )
-            addView(
-                ImageView(context).apply {
-                    setImageResource(icon)
-                    setColorFilter(Color.WHITE)
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-                },
-                LinearLayout.LayoutParams(dp(20), dp(20)),
             )
         }
 

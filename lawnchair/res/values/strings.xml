@@ -1162,6 +1162,7 @@
     <string name="glow_library_other">Other</string>
     <string name="glow_library_search_hint">App Library</string>
     <string name="glow_edit">Edit</string>
+    <string name="glow_edit_home_screen">Edit Home Screen</string>
     <string name="glow_done">Done</string>
     <string name="glow_add_widget">Add widget</string>
     <string name="glow_change_wallpaper">Change Wallpaper</string>

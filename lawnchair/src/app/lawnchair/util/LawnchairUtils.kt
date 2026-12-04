@@ -234,7 +234,7 @@ fun resolveFolderBackgroundColor(context: Context): Int {
     return if (custom != 0) {
         custom
     } else {
-        // Glow: dark violet frosted glass on every wallpaper (labels on it are white)
+        // Glow (iOS 26): light frost over the blurred, dimmed home screen (labels on it are white)
         GLOW_FOLDER_GLASS
     }
 }
@@ -242,8 +242,11 @@ fun resolveFolderBackgroundColor(context: Context): Int {
 /** Glow's App Library tint (with the drawer opacity setting): neutral graphite, chosen by the user. */
 const val GLOW_LIBRARY_GLASS = 0xFF1C1C20.toInt()
 
-/** Glow's default folder panel colour, used with the folder opacity setting. */
-const val GLOW_FOLDER_GLASS = 0xFF2A1E3C.toInt()
+/** Glow's default folder panel colour, used with the folder opacity setting (see [GLOW_FOLDER_FROST]). */
+const val GLOW_FOLDER_GLASS = 0xFFFFFFFF.toInt()
+
+/** Share of the folder opacity setting the white frost keeps: 0.62 opacity -> about 28% white. */
+const val GLOW_FOLDER_FROST = 0.45f
 
 /** True when the folder uses Glow's dark glass, so its labels must be white. */
 fun usesGlowFolderGlass(context: Context): Boolean = getCustomFolderColor(context) == 0

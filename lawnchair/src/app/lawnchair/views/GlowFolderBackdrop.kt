@@ -17,50 +17,96 @@
 package app.lawnchair.views
 
 import android.animation.ValueAnimator
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.PixelFormat
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.view.View
+import com.android.launcher3.InsettableFrameLayout
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherState
 import java.lang.ref.WeakReference
 
 /**
- * iOS-style backdrop for opened home screen folders: the home screen and the
- * dock behind the folder are blurred (Android 12+) and dimmed while the folder
- * is open, so the folder panel reads as frosted glass.
+ * iOS-style backdrop behind an opened home screen folder or an app's long-press menu:
+ * the wallpaper, the home screen and the dock are blurred (Android 12+) and dimmed.
+ *
+ * The dim is one full-screen layer in the drag layer, right above the workspace and the
+ * dock and below the folder or menu. It used to be a foreground on the workspace and on
+ * the dock, but a view draws its foreground inside its padding: the dim stopped short of
+ * the screen edges (a lighter frame around the screen) and was doubled where the dock
+ * overlaps the workspace (a band across the dock).
+ *
+ * Several surfaces can hold the backdrop at once (a menu opened inside an open folder);
+ * it stays until the last one lets go.
  */
 object GlowFolderBackdrop {
 
-    private const val OPEN_MS = 280L
-    private const val CLOSE_MS = 220L
+    // Measured on the iOS 26 recording: folder ~220ms, long-press menu ~150ms
+    private const val OPEN_MS = 220L
+    private const val CLOSE_MS = 200L
+    private const val MENU_OPEN_MS = 150L
+    private const val MENU_CLOSE_MS = 140L
     private const val BLUR_DP = 22f
+    private const val WALLPAPER_BLUR_DP = 40
     private const val BLUR_STEPS = 8
-    private const val DIM_ALPHA = 100
+    private const val DIM_ALPHA = 90
     private const val DIM_ALPHA_NO_BLUR = 140
+
+    /** Owner used by folders (they call the one-argument forms). */
+    private val FOLDER = Any()
 
     private var progress = 0f
     private var animator: ValueAnimator? = null
     private var launcherRef: WeakReference<Launcher>? = null
+    private var scrimRef: WeakReference<View>? = null
     private var lastBlurStep = -1
+    private val owners = mutableSetOf<Any>()
+    private var onHidden = mutableListOf<() -> Unit>()
 
     @JvmStatic
-    fun show(launcher: Launcher) {
+    fun show(launcher: Launcher) = show(launcher, FOLDER)
+
+    /** Shows the backdrop for [owner]. Returns false when the launcher is not on the home screen. */
+    @JvmStatic
+    fun show(launcher: Launcher, owner: Any): Boolean {
         if (!launcher.isInState(LauncherState.NORMAL) && !launcher.isInState(LauncherState.EDIT_MODE)) {
-            return
+            return false
         }
-        animateTo(launcher, 1f, OPEN_MS)
+        if (launcherRef?.get() !== launcher) owners.clear()
+        owners.add(owner)
+        // Whoever was waiting for the backdrop to clear is not going to see that now
+        flushHidden()
+        animateTo(launcher, 1f, if (owner === FOLDER) OPEN_MS else MENU_OPEN_MS)
+        return true
     }
 
     @JvmStatic
-    fun hide(launcher: Launcher, animate: Boolean) {
-        if (progress == 0f && animator == null) return
+    fun hide(launcher: Launcher, animate: Boolean) = hide(launcher, FOLDER, animate, null)
+
+    /**
+     * Lets go of the backdrop for [owner]; it clears once no owner is left. [done] runs once
+     * it is fully gone (or at once when another owner still holds it).
+     */
+    @JvmStatic
+    fun hide(launcher: Launcher, owner: Any, animate: Boolean, done: Runnable?) {
+        owners.remove(owner)
+        if (owners.isNotEmpty() || (progress == 0f && animator == null)) {
+            done?.run()
+            return
+        }
+        done?.let { onHidden.add { it.run() } }
         if (animate && GlowGlass.animationsEnabled()) {
-            animateTo(launcher, 0f, CLOSE_MS)
+            animateTo(launcher, 0f, if (owner === FOLDER) CLOSE_MS else MENU_CLOSE_MS)
         } else {
             animator?.cancel()
+            animator = null
             apply(launcher, 0f)
         }
     }
@@ -74,14 +120,19 @@ object GlowFolderBackdrop {
         progress = 0f
         lastBlurStep = -1
         launcherRef = null
+        scrimRef = null
+        owners.clear()
+        onHidden.clear()
     }
 
     private fun animateTo(launcher: Launcher, target: Float, duration: Long) {
         animator?.cancel()
+        animator = null
         if (launcherRef?.get() !== launcher) {
             // New launcher instance: start from a clean state
             progress = 0f
             lastBlurStep = -1
+            scrimRef = null
         }
         launcherRef = WeakReference(launcher)
         if (!GlowGlass.animationsEnabled()) {
@@ -109,6 +160,41 @@ object GlowFolderBackdrop {
     private fun targets(launcher: Launcher): List<View> =
         listOfNotNull(launcher.workspace, launcher.hotseat, launcher.workspace?.pageIndicator as? View)
 
+    /** The full-screen dim layer, added right above the workspace, the dock and the page dots. */
+    private fun scrim(launcher: Launcher, create: Boolean): View? {
+        scrimRef?.get()?.let { if (it.parent === launcher.dragLayer) return it }
+        if (!create) return null
+        val dragLayer = launcher.dragLayer ?: return null
+        val index = targets(launcher).maxOf { dragLayer.indexOfChild(it) } + 1
+        val view = View(launcher).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            isClickable = false
+            isFocusable = false
+            background = ScrimDrawable(this)
+        }
+        // BaseDragLayer.LayoutParams: any other kind is converted by the drag layer and
+        // loses ignoreInsets, and the dim then stops below the status bar
+        val lp = com.android.launcher3.views.BaseDragLayer.LayoutParams(
+            InsettableFrameLayout.LayoutParams.MATCH_PARENT,
+            InsettableFrameLayout.LayoutParams.MATCH_PARENT,
+        ).apply { ignoreInsets = true }
+        dragLayer.addView(view, index.coerceIn(0, dragLayer.childCount), lp)
+        scrimRef = WeakReference(view)
+        return view
+    }
+
+    /** Where surfaces that must stay sharp over the backdrop (the pressed icon) go. */
+    @JvmStatic
+    fun indexAboveScrim(launcher: Launcher): Int {
+        val dragLayer = launcher.dragLayer
+        val scrim = scrim(launcher, create = false)
+        return if (scrim != null) {
+            dragLayer.indexOfChild(scrim) + 1
+        } else {
+            targets(launcher).maxOf { dragLayer.indexOfChild(it) } + 1
+        }
+    }
+
     private fun apply(launcher: Launcher, value: Float) {
         progress = value
         val canBlur = GlowGlass.canAffordBlur(launcher)
@@ -118,14 +204,17 @@ object GlowFolderBackdrop {
         val updateBlur = step != lastBlurStep
         lastBlurStep = step
         val radius = BLUR_DP * launcher.resources.displayMetrics.density * step / BLUR_STEPS
-        targets(launcher).forEach { view ->
-            if (value <= 0f) {
-                if (view.foreground is ColorDrawable) view.foreground = null
-            } else {
-                val fg = view.foreground as? ColorDrawable
-                    ?: ColorDrawable(Color.BLACK).also { view.foreground = it }
-                fg.alpha = dim
+        if (value <= 0f) {
+            scrim(launcher, create = false)?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }
+            scrimRef = null
+        } else {
+            scrim(launcher, create = true)?.let { view ->
+                (view.background as? ScrimDrawable)?.set(dim, value, canBlur)
             }
+        }
+        targets(launcher).forEach { view ->
+            // Older builds dimmed with a foreground: clear any that is left
+            if (view.foreground is ColorDrawable) view.foreground = null
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (updateBlur || value <= 0f)) {
                 view.setRenderEffect(
                     if (canBlur && radius >= 0.5f) {
@@ -136,5 +225,46 @@ object GlowFolderBackdrop {
                 )
             }
         }
+        if (value <= 0f) flushHidden()
+    }
+
+    private fun flushHidden() {
+        if (onHidden.isEmpty()) return
+        val callbacks = onHidden
+        onHidden = mutableListOf()
+        callbacks.forEach { it() }
+    }
+
+    /** Blurred wallpaper (where the system blurs windows) under a black dim. */
+    private class ScrimDrawable(private val host: View) : Drawable() {
+        private val paint = Paint().apply { color = Color.BLACK }
+        private var blur: Drawable? = null
+        private var blurTried = false
+        private var blurAlpha = 0
+
+        fun set(dimAlpha: Int, value: Float, canBlur: Boolean) {
+            paint.alpha = dimAlpha
+            blurAlpha = if (canBlur) (255 * value).toInt().coerceIn(0, 255) else 0
+            invalidateSelf()
+        }
+
+        override fun draw(canvas: Canvas) {
+            if (blurAlpha > 0 && !blurTried && host.isAttachedToWindow) {
+                blurTried = true
+                blur = GlowBlur.create(host, (WALLPAPER_BLUR_DP * host.resources.displayMetrics.density).toInt(), 0f)
+            }
+            blur?.let {
+                it.bounds = bounds
+                it.alpha = blurAlpha
+                if (blurAlpha > 0) it.draw(canvas)
+            }
+            canvas.drawRect(bounds, paint)
+        }
+
+        override fun setAlpha(alpha: Int) = Unit
+        override fun setColorFilter(colorFilter: ColorFilter?) = Unit
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
     }
 }

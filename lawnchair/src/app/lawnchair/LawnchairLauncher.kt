@@ -280,13 +280,27 @@ class LawnchairLauncher : QuickstepLauncher() {
         }
     }
 
-    override fun getSupportedShortcuts(container: Int): Stream<SystemShortcut.Factory<*>> = Stream.concat(
-        super.getSupportedShortcuts(container),
-        Stream.concat(
-            Stream.of(LawnchairShortcut.UNINSTALL, LawnchairShortcut.CUSTOMIZE, app.lawnchair.allapps.GlowMoveToCategory.MOVE, LawnchairShortcut.OPEN_IN_STORE),
-            Stream.of(LawnchairShortcut.PAUSE_APPS, GlowAppLock.LOCK, GlowAppLock.SHARE),
-        ),
-    )
+    /**
+     * Long-press menu in the iOS order: sharing and the app's own actions first, then
+     * "Edit Home Screen", and the destructive ones (Remove, Uninstall) last.
+     */
+    override fun getSupportedShortcuts(container: Int): Stream<SystemShortcut.Factory<*>> {
+        val base: List<SystemShortcut.Factory<*>> = super.getSupportedShortcuts(container).toList()
+        val destructive = base.filter { it === SystemShortcut.REMOVE }
+        val ordered = buildList<SystemShortcut.Factory<*>> {
+            add(GlowAppLock.SHARE)
+            addAll(base.filter { it !== SystemShortcut.REMOVE })
+            add(LawnchairShortcut.CUSTOMIZE)
+            add(app.lawnchair.allapps.GlowMoveToCategory.MOVE)
+            add(LawnchairShortcut.OPEN_IN_STORE)
+            add(LawnchairShortcut.PAUSE_APPS)
+            add(GlowAppLock.LOCK)
+            add(app.lawnchair.views.GlowEditHomeShortcut.FACTORY)
+            addAll(destructive)
+            add(LawnchairShortcut.UNINSTALL)
+        }
+        return ordered.stream()
+    }
 
     fun updateTheme() {
         if (themeProvider.colorScheme != colorScheme) {

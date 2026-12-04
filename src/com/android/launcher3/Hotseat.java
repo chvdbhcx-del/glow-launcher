@@ -583,7 +583,7 @@ public class Hotseat extends FrameLayout implements Insettable {
         if (qsbAbove) {
             int pageHeight = containerHeight - indicatorSpace;
             float available = qsbBottomDefault - paddingTop;
-            float platePad = dpToPx(12f);
+            float platePad = dpToPx(16f);
             float gap = dpToPx(14f);
             float needed = dp.iconSizePx + 2 * platePad + gap + qsbHeight;
             if (needed > available) {
@@ -601,7 +601,7 @@ public class Hotseat extends FrameLayout implements Insettable {
             mPlateHalfHeight = plateHalf;
         } else if (!mHasVerticalHotseat) {
             mPlateCenterY = (containerHeight - indicatorSpace) / 2f;
-            mPlateHalfHeight = dp.iconSizePx / 2f + dpToPx(12f);
+            mPlateHalfHeight = dp.iconSizePx / 2f + dpToPx(16f);
         }
         mIconsContainer.layout(paddingLeft, containerTop, width - paddingRight,
                 containerTop + containerHeight);

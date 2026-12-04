@@ -383,6 +383,11 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
         }
     }
 
+    /** Glow: true to open below the icon when there is room, like iOS menus. */
+    protected boolean preferBelowIcon() {
+        return false;
+    }
+
     /**
      * Returns whether or not we should add the arrow.
      */
@@ -470,6 +475,13 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
         int iconHeight = mTempRect.height();
         int y = mTempRect.top - height;
         mIsAboveIcon = y > dragLayer.getTop() + insets.top;
+        if (preferBelowIcon()) {
+            // Glow (iOS): open below the icon whenever the menu fits there
+            int belowBottom = mTempRect.top + iconHeight + height;
+            if (belowBottom < dragLayer.getBottom() - insets.bottom) {
+                mIsAboveIcon = false;
+            }
+        }
         if (!mIsAboveIcon) {
             y = mTempRect.top + iconHeight + extraVerticalSpace;
             height -= extraVerticalSpace;

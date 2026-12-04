@@ -132,6 +132,12 @@ public class DeepShortcutView extends FrameLayout implements BubbleTextHolder {
      * Returns the position of the center of the icon relative to the container.
      */
     public Point getIconCenter() {
+        if (mIconView != null && mIconView.getWidth() > 0) {
+            // Glow puts the icon at the end of the row: use where it really is
+            sTempPoint.x = mIconView.getLeft() + mIconView.getWidth() / 2;
+            sTempPoint.y = mIconView.getTop() + mIconView.getHeight() / 2;
+            return sTempPoint;
+        }
         sTempPoint.y = sTempPoint.x = getMeasuredHeight() / 2;
         if (Utilities.isRtl(getResources())) {
             sTempPoint.x = getMeasuredWidth() - sTempPoint.x;

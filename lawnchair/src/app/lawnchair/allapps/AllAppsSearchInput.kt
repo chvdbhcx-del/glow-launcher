@@ -137,7 +137,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
         input = ViewCompat.requireViewById(this, R.id.input)
         input.setHint(R.string.glow_library_search_hint)
-        // Glow: the search pill is light glass in day and night mode, so its text stays dark;
+        // Glow: the search pill is glass over the dark library (iOS 26), so its text is white;
         // the theme's light tertiary colour made the placeholder vanish in dark mode
         input.setTextColor(GLOW_PILL_TEXT)
         input.setHintTextColor(GLOW_PILL_HINT)
@@ -304,7 +304,8 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
                 setBackgroundVisibility(false, 0f)
                 animateHintVisibility(true)
-                animatePadding(initialPaddingLeft / 2, initialPaddingRight / 2)
+                // Glow: the library pill keeps its place while searching (no side jump)
+                if (!glowKeepsWidth()) animatePadding(initialPaddingLeft / 2, initialPaddingRight / 2)
             } else {
                 setBackgroundVisibility(true, 1f)
                 animateHintVisibility(false)
@@ -360,6 +361,8 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         }
     }
 
+    private fun glowKeepsWidth() = app.lawnchair.allapps.GlowSideLibrary.isEnabled(launcher)
+
     private fun setupPadding() {
         launcher.deviceProfile.let { dp ->
             val padding = dp.getAllAppsIconStartMargin(context)
@@ -368,7 +371,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             // Keep the narrower padding of an active search (see the focus and text listeners)
             paddingAnimator?.cancel()
             val isSearchActive = ::input.isInitialized && (input.hasFocus() || !input.text.isNullOrEmpty())
-            val currentPadding = if (isSearchActive) padding / 2 else padding
+            val currentPadding = if (isSearchActive && !glowKeepsWidth()) padding / 2 else padding
             setPadding(currentPadding, paddingTop, currentPadding, paddingBottom)
         }
     }
@@ -621,5 +624,5 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
     }
 }
 
-private const val GLOW_PILL_TEXT = 0xDE000000.toInt()
-private const val GLOW_PILL_HINT = 0x99000000.toInt()
+private const val GLOW_PILL_TEXT = 0xFFFFFFFF.toInt()
+private const val GLOW_PILL_HINT = 0xB3FFFFFF.toInt()
