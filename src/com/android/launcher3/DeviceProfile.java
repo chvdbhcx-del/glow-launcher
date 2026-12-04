@@ -421,6 +421,11 @@ public class DeviceProfile {
                 .firstCached(preferenceManager2.getPageIndicatorHeightFactor());
         mWorkspacePageIndicatorOverlapWorkspace =
                 res.getDimensionPixelSize(R.dimen.workspace_page_indicator_overlap_workspace);
+        // Glow: the "Search" pill sits between the last icon row and the dock; keep the
+        // workspace clear of it so labels never run under the pill
+        mGlowSearchPillReserve = app.lawnchair.views.GlowPageIndicator.STYLE_SEARCH.equals(
+                app.lawnchair.views.GlowPageIndicator.getStyle(context))
+                ? Math.round(GLOW_SEARCH_PILL_RESERVE_DP * res.getDisplayMetrics().density) : 0;
 
         overviewProfile = OverviewProfile.Factory.createOverviewProfile(res);
 
@@ -515,7 +520,10 @@ public class DeviceProfile {
 
         workspaceCellPaddingXPx = res.getDimensionPixelSize(R.dimen.dynamic_grid_cell_padding_x);
 
-        HotseatMode hotseatMode = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHotseatMode());
+        mGlowSearchPill = app.lawnchair.views.GlowPageIndicator.STYLE_SEARCH.equals(
+                app.lawnchair.views.GlowPageIndicator.getStyle(context));
+        HotseatMode hotseatMode = app.lawnchair.views.GlowPageIndicator.effectiveHotseatMode(context,
+                PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHotseatMode()));
         boolean isQsbEnable = hotseatMode.getLayoutResourceId() != R.layout.empty_view;
 
         numShownHotseatIcons = displayOptionSpec.numShownHotseatIcons;
@@ -894,11 +902,15 @@ public class DeviceProfile {
         }
     }
 
+    /** Glow: the "Search" pill replaces the dock search bar. */
+    private boolean mGlowSearchPill;
+
     /** Updates hotseatCellHeightPx and hotseatBarSizePx */
     private void updateHotseatSizes(int hotseatIconSizePx) {
         int iconTextHeight = Utilities.calculateTextHeight(iconTextSizePx);
         boolean isLabelInDock = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getEnableLabelInDock());
-        HotseatMode hotseatMode = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHotseatMode());
+        HotseatMode hotseatMode = mGlowSearchPill ? app.lawnchair.hotseat.DisabledHotseat.INSTANCE
+                : PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHotseatMode());
         boolean isQsbEnable = hotseatMode.getLayoutResourceId() != R.layout.empty_view;
         // LC-Note: Hidden dock labels need no text space; keep the minimum touch target.
         hotseatCellHeightPx = app.lawnchair.util.DockCellSize.calculate(
@@ -1613,6 +1625,11 @@ public class DeviceProfile {
             folderChildDrawablePaddingPx = getNormalizedFolderChildDrawablePaddingPx(textHeight);
         }
 
+        // Glow: the footer holds the folder's name field; scaled with the grid it shrank to
+        // ~25dp, which cramped the title against the icons and made renaming a tiny target
+        folderFooterHeightPx = Math.max(folderFooterHeightPx,
+                pxFromDp(48, res.getDisplayMetrics()));
+
         folderLabelTextSizePx *= mTextFactors.getIconFolderTextSizeFactor();
         folderChildTextSizePx *= mTextFactors.getIconFolderTextSizeFactor();
     }
@@ -1741,6 +1758,9 @@ public class DeviceProfile {
      * Updates {@link #workspacePadding} as a result of any internal value change to reflect the
      * new workspace padding
      */
+    private int mGlowSearchPillReserve;
+    private static final float GLOW_SEARCH_PILL_RESERVE_DP = 40f;
+
     private void updateWorkspacePadding() {
         Rect padding = workspacePadding;
         if (isVerticalBarLayout()) {
@@ -1797,6 +1817,7 @@ public class DeviceProfile {
             paddingBottom = bottomHotseatReserve
                     + Math.round((paddingBottom - bottomHotseatReserve) * workspacePaddingVerticalFactor);
 
+            paddingBottom += mGlowSearchPillReserve;
             padding.set(paddingLeft, paddingTop, paddingRight, paddingBottom);
         }
         insetPadding(workspacePadding, cellLayoutPaddingPx);

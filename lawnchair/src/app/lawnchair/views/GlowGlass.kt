@@ -21,8 +21,6 @@ import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.util.TypedValue
 import android.view.Gravity
@@ -35,6 +33,7 @@ import android.widget.Button
 import android.widget.TextView
 import com.android.launcher3.R
 import com.android.launcher3.util.Themes
+import app.lawnchair.preferences2.firstCached
 import kotlin.math.max
 
 /**
@@ -47,7 +46,20 @@ import kotlin.math.max
  */
 object GlowGlass {
 
+    /** Glow violet: the default accent and the fallback when the theme has none. */
     const val ACCENT = 0xFFB14FE8.toInt()
+
+    /** The accent the user picked (Themes or Settings > Colors), falling back to [ACCENT]. */
+    @JvmStatic
+    fun accent(context: Context): Int = runCatching {
+        val prefs = app.lawnchair.preferences2.PreferenceManager2.getInstance(context)
+        val option = prefs.accentColor.firstCached(prefs)
+        if (option is app.lawnchair.theme.color.ColorOption.Default) {
+            ACCENT
+        } else {
+            option.colorPreferenceEntry.lightColor(context).takeIf { Color.alpha(it) != 0 } ?: ACCENT
+        }
+    }.getOrDefault(ACCENT)
 
     /** Text and glyphs on glass. */
     const val ON_GLASS = 0xFFFFFFFF.toInt()
@@ -59,15 +71,41 @@ object GlowGlass {
      * Glow motion tokens. Everything that opens uses [ENTER] (fast start, long soft
      * landing), everything that closes uses [EXIT]; small pop-ups get [POP].
      */
-    object Motion {
-        const val SHORT = 150L
-        const val MEDIUM = 240L
-        const val LONG = 320L
+    /**
+     * Glow's type scale (sp). Every Glow surface picks from these instead of its own
+     * in-between sizes (14.5, 15.5, 16.5, 21…), so the same role reads the same everywhere.
+     */
+    object Type {
+        /** Page titles (Wallpapers, Wallpaper & themes), like the settings' large title. */
+        const val PAGE_TITLE = 28f
+        /** Sheet and overlay titles (Customize, Move to folder, a library category). */
+        const val SHEET_TITLE = 22f
+        /** Card titles (theme names). */
+        const val HEADLINE = 18f
+        /** List rows, menu items, plain sentences. */
+        const val BODY = 16f
+        /** Buttons, chips and sheet choices. */
+        const val BUTTON = 15f
+        /** Secondary lines under a title, quiet links. */
+        const val SUBTITLE = 14f
+        /** Tabs, tile labels, section letters. */
+        const val LABEL = 13f
+        /** Small captions under previews, the A–Z index. */
+        const val CAPTION = 12f
+    }
 
-        @JvmField val ENTER: Interpolator = PathInterpolator(0.05f, 0.7f, 0.1f, 1f)
-        @JvmField val EXIT: Interpolator = PathInterpolator(0.3f, 0f, 0.8f, 0.15f)
-        @JvmField val STANDARD: Interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
-        @JvmField val POP: Interpolator = OvershootInterpolator(1.1f)
+    object Motion {
+        const val SHORT = 180L
+        const val MEDIUM = 280L
+        const val LONG = 400L
+
+        /** Opening: starts gently, glides to a soft stop (no jump on the first frame). */
+        @JvmField val ENTER: Interpolator = PathInterpolator(0.2f, 0.8f, 0.2f, 1f)
+
+        /** Closing: eases in and eases out, so nothing stops dead at the end. */
+        @JvmField val EXIT: Interpolator = PathInterpolator(0.4f, 0f, 0.2f, 1f)
+        @JvmField val STANDARD: Interpolator = PathInterpolator(0.25f, 0.1f, 0.25f, 1f)
+        @JvmField val POP: Interpolator = OvershootInterpolator(0.7f)
     }
 
     /** Minimum touch target recommended by Android accessibility guidelines. */
@@ -78,11 +116,21 @@ object GlowGlass {
         TILE(40, 70, 34),
 
         /** Pills: Edit / Done, A–Z, Categories. */
-        PILL(70, 110, 90),
+        PILL(70, 150, 90),
 
-        /** Opened category card. */
-        CARD(64, 96, 50),
+        /** Opened category card (25% white left its white names at ~3.4:1 on the library). */
+        CARD(40, 96, 50),
     }
+
+    /**
+     * Surface of the dark bottom sheets (Customize, Move to folder, welcome, confirmations).
+     * Measured on the emulator (no window blur): at 65%, 84% and even 97% the icons and
+     * labels under the sheet showed as crisp ghosts between its rows. Without blur the sheet
+     * is solid; with blur the little that shows through is smeared and reads as glass.
+     */
+    @JvmStatic
+    fun sheetColor(canBlur: Boolean): Int =
+        android.graphics.Color.argb(if (canBlur) 238 else 255, 34, 30, 44)
 
     fun dp(context: Context, value: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics).toInt()
@@ -94,14 +142,10 @@ object GlowGlass {
     fun isLightWallpaper(context: Context): Boolean =
         runCatching { Themes.getAttrBoolean(context, R.attr.isWorkspaceDarkText) }.getOrDefault(false)
 
-    fun drawable(context: Context, radiusPx: Float, level: Level): GradientDrawable {
-        val light = isLightWallpaper(context)
-        return GradientDrawable().apply {
-            cornerRadius = radiusPx
-            setColor(fillColor(level, light))
-            setStroke(max(1, dp(context, 1)), strokeColor(level))
-        }
-    }
+    /** The glass material: translucent gradient fill, top sheen and a light-catching rim. */
+    @JvmStatic
+    fun drawable(context: Context, radiusPx: Float, level: Level): GlowGlassDrawable =
+        GlowGlassDrawable(context, radiusPx, level)
 
     /** Fill of the glass [level]: white frost on dark wallpapers, a dark tint on light ones. */
     @JvmStatic
@@ -123,27 +167,40 @@ object GlowGlass {
      * A glass pill with a [heightDp] visual height but a touch area of at least 48dp:
      * the background is inset vertically, the view itself stays tall.
      */
-    fun pill(context: Context, label: CharSequence, heightDp: Int, textSp: Float = 13f, bold: Boolean = true): TextView =
+    fun pill(
+        context: Context,
+        label: CharSequence,
+        heightDp: Int,
+        textSp: Float = 14f,
+        bold: Boolean = false,
+        realBlur: Boolean = false,
+    ): TextView =
         TextView(context).apply {
             text = label
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
-            typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = Typeface.create(if (bold) "sans-serif" else "sans-serif-medium", if (bold) Typeface.BOLD else Typeface.NORMAL)
+            letterSpacing = 0.01f
             gravity = Gravity.CENTER
             includeFontPadding = false
-            val pad = dp(context, 14)
-            setPadding(pad, 0, pad, 0)
+            maxLines = 1
             val inset = max(0, (dp(context, MIN_TOUCH_DP) - dp(context, heightDp)) / 2)
-            background = insetPill(context, heightDp, inset)
+            // Smoked glass on every wallpaper: one flag per wallpaper can't see that the pill
+            // sits on its light part, and white text on white frost is unreadable
+            val glass = GlowGlassDrawable(context, dp(context, heightDp) / 2f, Level.PILL, onLight = true)
+            setShadowLayer(dp(context, 2).toFloat(), 0f, dp(context, 1).toFloat(), 0x40000000)
+            if (realBlur) glass.bindBlur(this)
+            // setBackground() replaces the padding with the drawable's, so pad afterwards
+            background = InsetDrawable(glass, 0, inset, 0, inset)
+            val pad = dp(context, 16)
+            setPadding(pad, 0, pad, 0)
+            minWidth = dp(context, MIN_TOUCH_DP + 16)
             minHeight = dp(context, MIN_TOUCH_DP)
             minimumHeight = dp(context, MIN_TOUCH_DP)
             isClickable = true
             isFocusable = true
             asButton(this)
         }
-
-    private fun insetPill(context: Context, heightDp: Int, inset: Int): Drawable =
-        InsetDrawable(drawable(context, dp(context, heightDp) / 2f, Level.PILL), 0, inset, 0, inset)
 
     /** TalkBack announces the view as a button. */
     fun asButton(view: View) {

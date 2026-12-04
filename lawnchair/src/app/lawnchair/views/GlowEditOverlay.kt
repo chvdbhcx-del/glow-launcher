@@ -22,7 +22,6 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.util.AttributeSet
 import android.util.TypedValue
@@ -41,7 +40,6 @@ import app.lawnchair.preferences2.firstCached
 import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.navigation.Root
 import app.lawnchair.ui.wallpaper.GlowThemesActivity
-import app.lawnchair.ui.wallpaper.GlowWallpaperActivity
 import com.android.launcher3.DropTarget
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherState
@@ -103,7 +101,7 @@ class GlowEditOverlay @JvmOverloads constructor(
 
     /** Glass pill, 34dp tall to the eye, with a 48dp touch area and a button role for TalkBack. */
     private fun createPill(@StringRes label: Int, onClick: (View) -> Unit) =
-        GlowGlass.pill(context, context.getString(label), PILL_HEIGHT, textSp = 16f, bold = false).apply {
+        GlowGlass.pill(context, context.getString(label), PILL_HEIGHT, textSp = 16f, realBlur = true).apply {
             minWidth = dp(72)
             setOnClickListener(onClick)
         }
@@ -122,11 +120,11 @@ class GlowEditOverlay @JvmOverloads constructor(
 
         val list = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                cornerRadius = dp(16).toFloat()
-                setColor(if (canBlur) Color.argb(150, 38, 34, 48) else Color.argb(238, 38, 34, 48))
-                setStroke(dp(1).coerceAtLeast(1), Color.argb(40, 255, 255, 255))
-            }
+            // Dark glass that blurs the wallpaper inside its own (animated) bounds, so the
+            // blur grows together with the menu instead of popping in as a full-size box
+            background = GlowGlassDrawable(
+                context, dp(16).toFloat(), GlowGlass.Level.CARD, true, if (canBlur) 150 else 238,
+            ).also { if (canBlur) it.bindBlur(this, 30) }
             clipToOutline = true
         }
         val items = listOf<Triple<Int, Int, () -> Unit>>(
@@ -134,21 +132,14 @@ class GlowEditOverlay @JvmOverloads constructor(
             Triple(R.string.glow_customize, R.drawable.ic_glow_customize) {
                 GlowCustomizeSheet(launcher).show()
             },
-            Triple(R.string.glow_change_wallpaper, R.drawable.ic_glow_wallpaper) {
-                launcher.startActivity(Intent(launcher, GlowWallpaperActivity::class.java))
-            },
-            Triple(R.string.glow_themes, R.drawable.ic_glow_themes) {
+            // Wallpapers are one tap away inside Themes; updates live in Settings
+            Triple(R.string.glow_wallpaper_and_themes, R.drawable.ic_glow_themes) {
                 launcher.startActivity(Intent(launcher, GlowThemesActivity::class.java))
-            },
-            Triple(R.string.glow_update_check, R.drawable.ic_glow_update) {
-                app.lawnchair.update.GlowUpdater.checkNow(launcher)
             },
             Triple(R.string.glow_launcher_settings, R.drawable.ic_glow_settings) {
                 launcher.startActivity(PreferenceActivity.createIntent(launcher, Root))
             },
         )
-            // Play and local builds don't update themselves
-            .filter { it.first != R.string.glow_update_check || app.lawnchair.update.GlowUpdater.isSupported() }
         val dialog = object : Dialog(launcher) {
             // Tap outside or Back: shrink back into the "Edit" pill instead of vanishing
             override fun cancel() {
@@ -194,9 +185,6 @@ class GlowEditOverlay @JvmOverloads constructor(
                 windowAnimations = 0
             }
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            if (canBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setBackgroundBlurRadius(dp(30))
-            }
         }
         dialog.setOnDismissListener { if (menu === dialog) menu = null }
         menu = dialog
@@ -253,7 +241,7 @@ class GlowEditOverlay @JvmOverloads constructor(
                 TextView(context).apply {
                     setText(label)
                     setTextColor(Color.WHITE)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, GlowGlass.Type.BODY)
                     maxLines = 1
                 },
                 LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),

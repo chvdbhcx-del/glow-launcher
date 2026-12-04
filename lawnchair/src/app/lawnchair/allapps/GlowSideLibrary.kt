@@ -38,24 +38,54 @@ object GlowSideLibrary {
     @JvmStatic
     fun isEnabled(launcher: Launcher): Boolean {
         val dp = launcher.deviceProfile
-        return !dp.shouldShowAllAppsOnSheet() && !dp.isVerticalBarLayout
+        // Phones only. Not gated on shouldShowAllAppsOnSheet(): this build turns the
+        // all_apps_sheet_for_handheld flag on, which made that check false on every phone
+        // and silently kept the library on the vertical drawer.
+        return dp.deviceProperties.isPhone && !dp.isVerticalBarLayout
     }
 
     /** +1 when the library sits to the right of the home screen, -1 in right-to-left layouts. */
     private fun direction(view: View): Int =
         if (view.layoutDirection == View.LAYOUT_DIRECTION_RTL) -1 else 1
 
+    /**
+     * Set when the library opens from the Search pill: like Spotlight it fades in over the
+     * blurred home screen instead of sliding in from the side. Cleared once it is hidden.
+     */
+    @JvmStatic
+    var spotlight = false
+
     @JvmStatic
     fun applyProgress(launcher: Launcher, progress: Float) {
         val appsView = launcher.appsView ?: return
+        val p = progress.coerceIn(0f, 1f)
+        if (spotlight) {
+            appsView.translationX = 0f
+            appsView.alpha = 1f - p
+            if (p >= 1f) {
+                spotlight = false
+                appsView.alpha = 1f
+                appsView.translationX = direction(appsView) * (launcher.dragLayer?.width ?: appsView.width).toFloat()
+            }
+            launcher.scrimView?.invalidate()
+            return
+        }
+        if (appsView.alpha != 1f) appsView.alpha = 1f
         val width = launcher.dragLayer?.width?.takeIf { it > 0 } ?: appsView.width
-        appsView.translationX = direction(appsView) * progress.coerceIn(0f, 1f) * width
+        appsView.translationX = direction(appsView) * p * width
+        // The sheet's background is painted by the scrim from the container's position
+        launcher.scrimView?.invalidate()
     }
 
     @JvmStatic
     fun clear(launcher: Launcher) {
         val appsView = launcher.appsView ?: return
-        if (appsView.translationX != 0f) appsView.translationX = 0f
+        spotlight = false
+        if (appsView.alpha != 1f) appsView.alpha = 1f
+        if (appsView.translationX != 0f) {
+            appsView.translationX = 0f
+            launcher.scrimView?.invalidate()
+        }
     }
 
     /** A rightward swipe on the library drags it away and returns to the home screen. */

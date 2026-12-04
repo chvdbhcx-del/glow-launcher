@@ -24,7 +24,6 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.View
 import app.lawnchair.hotseat.DisabledHotseat
-import app.lawnchair.hotseat.LawnchairHotseat
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
 import com.android.launcher3.Launcher
@@ -55,11 +54,14 @@ object GlowPageIndicator {
 
     val STYLES = listOf(STYLE_SEARCH, STYLE_DOTS, STYLE_CAPSULE, STYLE_LINE, STYLE_NONE)
 
-    private const val PILL_HEIGHT_DP = 30f
-    private const val VIEW_HEIGHT_DP = 36
+    const val PILL_HEIGHT_DP = 32f
 
-    private val pillFill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val pillStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    /** Tall enough for the pill to settle a fixed gap above the dock (see getGlowPillCenterY). */
+    private const val VIEW_HEIGHT_DP = 76
+
+    /** One glass pill per indicator view; the home one blurs the wallpaper behind it. */
+    private val pills = java.util.WeakHashMap<View, GlowGlassDrawable>()
+    private val pillBounds = android.graphics.Rect()
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
@@ -83,22 +85,27 @@ object GlowPageIndicator {
     fun getViewHeight(context: Context, style: String): Int =
         if (style == STYLE_SEARCH) (VIEW_HEIGHT_DP * context.resources.displayMetrics.density).toInt() else -1
 
-    /** Changes the style; the search style replaces the search bar above the dock. */
+    /**
+     * Changes the style. Only the search style touches the dock: it hides the old search
+     * bar there (two searches stacked above the dock). Other styles leave the dock search
+     * setting as the user set it instead of turning a search bar on behind their back.
+     */
     fun setStyle(launcher: Launcher, style: String) {
         val prefs = PreferenceManager.getInstance(launcher)
+        if (prefs.glowPageIndicatorStyle.get() == style) return
         MODEL_EXECUTOR.execute {
-            val prefs2 = PreferenceManager2.getInstance(launcher)
-            prefs2.hotseatMode.setBlocking(if (style == STYLE_SEARCH) DisabledHotseat else LawnchairHotseat)
-            MAIN_EXECUTOR.execute {
-                if (prefs.glowPageIndicatorStyle.get() == style) {
-                    launcher.recreate()
-                } else {
-                    // Recreates the launcher, which re-reads both preferences.
-                    prefs.glowPageIndicatorStyle.set(style)
-                }
+            if (style == STYLE_SEARCH) {
+                PreferenceManager2.getInstance(launcher).hotseatMode.setBlocking(DisabledHotseat)
             }
+            // Recreates the launcher, which re-reads both preferences
+            MAIN_EXECUTOR.execute { prefs.glowPageIndicatorStyle.set(style) }
         }
     }
+
+    /** The dock search bar mode in effect: none while the "Search" pill is shown. */
+    @JvmStatic
+    fun effectiveHotseatMode(context: Context, mode: app.lawnchair.hotseat.HotseatMode): app.lawnchair.hotseat.HotseatMode =
+        if (getStyle(context) == STYLE_SEARCH) DisabledHotseat else mode
 
     /** Bounds of the search pill, for touch handling. */
     @JvmStatic
@@ -109,15 +116,25 @@ object GlowPageIndicator {
         val width = 16f * d + 16f * d + 6f * d + textPaint.measureText(label) + 16f * d
         val h = PILL_HEIGHT_DP * d
         val cx = view.width / 2f
-        val cy = view.height / 2f
+        val cy = pillCenterY(view)
         out.set(cx - width / 2f, cy - h / 2f, cx + width / 2f, cy + h / 2f)
     }
+
+    /** Where the search pill sits vertically inside [view]. */
+    private fun pillCenterY(view: View): Float =
+        (view as? com.android.launcher3.pageindicators.PageIndicatorDots)?.glowPillCenterY ?: (view.height / 2f)
 
     @JvmStatic
     fun openSearch(launcher: Launcher) {
         val search = launcher.appsView.searchUiManager
         search.setDirectFocus(true)
+        // The field says what the user tapped ("Search"), not "App Library"
+        search.editText?.setHint(R.string.label_search)
         search.editText?.showKeyboard()
+        // Spotlight-style: fade in over the home screen, no sideways slide
+        if (app.lawnchair.allapps.GlowSideLibrary.isEnabled(launcher)) {
+            app.lawnchair.allapps.GlowSideLibrary.spotlight = true
+        }
         launcher.stateManager.goToState(LauncherState.ALL_APPS)
     }
 
@@ -148,6 +165,7 @@ object GlowPageIndicator {
         when (style) {
             STYLE_NONE -> Unit
             STYLE_SEARCH -> {
+                val py = pillCenterY(view)
                 val dotsWidth = dotsWidth(numPages, d)
                 getSearchPillBounds(view, rect)
                 // While swiping the pill morphs to the width of the dots.
@@ -157,13 +175,13 @@ object GlowPageIndicator {
                 val morph = GlowGlass.Motion.STANDARD.getInterpolation(showDots)
                 val width = searchWidth + (dotsPillWidth - searchWidth) * morph
                 val h = PILL_HEIGHT_DP * d
-                rect.set(cx - width / 2f, cy - h / 2f, cx + width / 2f, cy + h / 2f)
-                drawPill(canvas, rect, d, 1f, onLightWallpaper)
+                rect.set(cx - width / 2f, py - h / 2f, cx + width / 2f, py + h / 2f)
+                drawPill(view, canvas, rect, 1f, onLightWallpaper)
                 // Hand-over instead of a cross-fade: the label leaves during the first half,
                 // the dots arrive during the second, so the two never overlap in a smudge
                 val searchAlpha = (1f - showDots * 2f).coerceIn(0f, 1f)
                 val dotsIn = (showDots * 2f - 1f).coerceIn(0f, 1f)
-                if (dotsIn > 0f) drawDots(canvas, cx, cy, numPages, pos, d, dotsIn, GlowGlass.ON_GLASS)
+                if (dotsIn > 0f) drawDots(canvas, cx, py, numPages, pos, d, dotsIn, GlowGlass.ON_GLASS)
                 if (searchAlpha > 0f) drawSearchLabel(view, canvas, rect, d, searchAlpha)
             }
             STYLE_LINE -> {
@@ -185,7 +203,7 @@ object GlowPageIndicator {
                 val width = dotsWidth(numPages, d) + 24f * d
                 val h = 22f * d
                 rect.set(cx - width / 2f, cy - h / 2f, cx + width / 2f, cy + h / 2f)
-                drawPill(canvas, rect, d, dotsAlpha, onLightWallpaper)
+                drawPill(view, canvas, rect, dotsAlpha, onLightWallpaper)
                 drawDots(canvas, cx, cy, numPages, pos, d, dotsAlpha, GlowGlass.ON_GLASS)
             }
             else -> {
@@ -204,13 +222,19 @@ object GlowPageIndicator {
     private fun bareColor(onLightWallpaper: Boolean): Int =
         if (onLightWallpaper) GlowGlass.ON_LIGHT_WALLPAPER else GlowGlass.ON_GLASS
 
-    private fun drawPill(canvas: Canvas, r: RectF, d: Float, alpha: Float, onLightWallpaper: Boolean) {
-        pillFill.color = GlowGlass.fillColor(GlowGlass.Level.PILL, onLightWallpaper, alpha)
-        pillStroke.color = GlowGlass.strokeColor(GlowGlass.Level.PILL, alpha)
-        pillStroke.strokeWidth = max(1f, 0.8f * d)
-        val radius = r.height() / 2f
-        canvas.drawRoundRect(r, radius, radius, pillFill)
-        canvas.drawRoundRect(r, radius, radius, pillStroke)
+    private fun drawPill(view: View, canvas: Canvas, r: RectF, alpha: Float, onLightWallpaper: Boolean) {
+        var glass = pills[view]
+        if (glass == null || glass.onLight != onLightWallpaper) {
+            glass = GlowGlassDrawable(view.context, r.height() / 2f, GlowGlass.Level.PILL, onLightWallpaper)
+            // Only the real home screen indicator blurs; previews in sheets stay light
+            if (view is com.android.launcher3.pageindicators.PageIndicatorDots) glass.bindBlur(view, 24)
+            pills[view] = glass
+        }
+        glass.radius = r.height() / 2f
+        r.roundOut(pillBounds)
+        glass.bounds = pillBounds
+        glass.alpha = (255 * alpha.coerceIn(0f, 1f)).toInt()
+        glass.draw(canvas)
     }
 
     private fun drawDots(

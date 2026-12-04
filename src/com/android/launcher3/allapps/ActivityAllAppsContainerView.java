@@ -1351,6 +1351,17 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         updateSearchResultsVisibility();
     }
 
+    /** Glow: Back first closes an open category or the A-Z list of the App Library. */
+    public boolean glowCanHandleBack() {
+        return isGlowLibraryShown() && mGlowLibrary.hasOpenOverlay();
+    }
+
+    public void glowHandleBack() {
+        if (mGlowLibrary != null) {
+            mGlowLibrary.closeCategory(true);
+        }
+    }
+
     private boolean isGlowLibraryShown() {
         return mGlowLibrary != null && mGlowLibraryVisible && !isSearching();
     }
@@ -1772,8 +1783,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         final float horizontalScaleOffset = (1 - scale) * panel.getWidth() / 2;
         final float verticalScaleOffset = (1 - scale) * (panel.getHeight() - getHeight() / 2);
         // Left and right insets can be applied to this container, as well as the panel.
-        float left = getLeft() + panel.getLeft();
+        // Glow: the side App Library moves the whole container sideways (translationX); the
+        // panel drawn on the scrim has to follow it, or it stays behind as a tinted sheet
+        // over the home screen after the library closes
+        float left = getLeft() + panel.getLeft() + ((View) panel.getParent()).getTranslationX();
         float right = left + panel.getWidth();
+        if (right <= 0 || left >= ((View) getParent()).getWidth()) {
+            return;
+        }
 
         final float topNoScale = panel.getTop() + translationY;
         final float topWithScale = topNoScale + verticalScaleOffset;
@@ -1785,7 +1802,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         float bottomSheetBackgroundAlpha = Color.alpha(bottomSheetBackgroundColor) / 255.0f;
         if (hasBottomSheet) {
             mHeaderPaint.setColor(bottomSheetBackgroundColor);
-            mHeaderPaint.setAlpha((int) (bottomSheetBackgroundAlpha * 255));
+            // Glow: the panel fades with the container (Spotlight-style search)
+            mHeaderPaint.setAlpha((int) (bottomSheetBackgroundAlpha * 255 * getAlpha()));
 
             mTmpRectF.set(
                     leftWithScale,
