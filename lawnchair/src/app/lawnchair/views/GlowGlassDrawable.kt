@@ -116,16 +116,28 @@ class GlowGlassDrawable @JvmOverloads constructor(
         fill.alpha = drawAlpha
         sheen.alpha = drawAlpha
         rim.alpha = drawAlpha
+        // iOS continuous corners (squircle), cached per size
+        val inset = rimWidth / 2f
+        if (b != pathFor || r != pathRadius) {
+            pathFor.set(b)
+            pathRadius = r
+            GlowSquircle.path(shape, rect, r)
+            rimRect.set(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset)
+            GlowSquircle.path(rimShape, rimRect, max(0f, r - inset))
+        }
         if (blurDimAlpha > 0 && blur != null) {
             dim.alpha = (blurDimAlpha * (drawAlpha / 255f)).roundToInt()
-            canvas.drawRoundRect(rect, r, r, dim)
+            canvas.drawPath(shape, dim)
         }
-        canvas.drawRoundRect(rect, r, r, fill)
-        canvas.drawRoundRect(rect, r, r, sheen)
-        val inset = rimWidth / 2f
-        rimRect.set(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset)
-        canvas.drawRoundRect(rimRect, max(0f, r - inset), max(0f, r - inset), rim)
+        canvas.drawPath(shape, fill)
+        canvas.drawPath(shape, sheen)
+        canvas.drawPath(rimShape, rim)
     }
+
+    private val shape = android.graphics.Path()
+    private val rimShape = android.graphics.Path()
+    private val pathFor = Rect()
+    private var pathRadius = -1f
 
     private fun buildShaders(b: Rect) {
         shadersFor = Rect(b)
@@ -268,7 +280,12 @@ class GlowGlassDrawable @JvmOverloads constructor(
 
     override fun getOutline(outline: Outline) {
         val b = bounds
-        outline.setRoundRect(b, min(radius, min(b.width(), b.height()) / 2f))
+        val r = min(radius, min(b.width(), b.height()) / 2f)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !b.isEmpty) {
+            outline.setPath(GlowSquircle.path(android.graphics.Path(), RectF(b), r))
+        } else {
+            outline.setRoundRect(b, r)
+        }
         outline.alpha = drawAlpha / 255f * 0.5f
     }
 

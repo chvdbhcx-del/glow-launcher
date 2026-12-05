@@ -416,7 +416,8 @@ class GlowAppLibraryView @JvmOverloads constructor(
         // Frosted backdrop: the library behind the open category blurs in with the dim
         overlay.animate().setUpdateListener { setTilesBlur(if (canBlur) overlay.alpha else 0f) }
         if (!animate) setTilesBlur(if (canBlur) 1f else 0f)
-        val cardWidth = width - 2 * dp(20)
+        // iOS folder size: about 80% of the screen width, not edge to edge
+        val cardWidth = (width * CATEGORY_WIDTH_FRACTION).toInt().coerceAtMost(width - 2 * dp(20))
         val cardPad = dp(16)
         // iOS: an open category is a 3x3 grid like a folder; more apps on further pages
         val columns = CATEGORY_GRID
@@ -425,7 +426,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
 
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = GlowGlass.drawable(context, dp(30).toFloat(), GlowGlass.Level.CARD)
+            background = GlowGlass.drawable(context, dp(36).toFloat(), GlowGlass.Level.CARD)
             setPadding(cardPad, cardPad, cardPad, cardPad)
             isClickable = true
         }
@@ -1007,6 +1008,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
         private const val SIDE_PADDING_DP = 20
         /** Columns and visible rows of an open category (iOS folder style). */
         private const val CATEGORY_GRID = 3
+        private const val CATEGORY_WIDTH_FRACTION = 0.8f
         /** Rows glided through when scrubbing; anything farther is jumped close to first. */
         private const val SCRUB_GLIDE_ROWS = 8
         /** LinearSmoothScroller's default is 25ms per inch; a scrub has to keep up with a finger. */
