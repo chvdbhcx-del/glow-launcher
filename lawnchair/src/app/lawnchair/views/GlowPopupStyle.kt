@@ -65,9 +65,9 @@ object GlowPopupStyle {
     private const val SIDE_DP = 20
     private const val GLYPH_DP = 20
     private const val SHORTCUT_ICON_DP = 22
-    private const val OPEN_SCALE_MS = 220L
+    private const val OPEN_SCALE_MS = 340L
     private const val OPEN_ALPHA_MS = 90L
-    private const val CLOSE_MS = 140L
+    private const val CLOSE_MS = 200L
     private const val GLYPH_GAP_DP = 14
     private const val GROUP_GAP_DP = 8
 
@@ -249,7 +249,8 @@ object GlowPopupStyle {
         if (isOpening) {
             // iOS 26 (screen recording, 60fps): ~200ms grow with a slight overshoot,
             // content readable after ~90ms.
-            val pop = android.view.animation.OvershootInterpolator(1.1f)
+            // A spring now (GlowGlass.Motion.POP), so it runs a little longer to settle
+            val pop = GlowGlass.Motion.POP
             scaleX.duration = OPEN_SCALE_MS
             scaleY.duration = OPEN_SCALE_MS
             scaleX.interpolator = pop

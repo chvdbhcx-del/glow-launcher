@@ -13,7 +13,6 @@ import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.android.app.animation.Interpolators
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.R
@@ -66,7 +65,7 @@ class EditModePageStrip @JvmOverloads constructor(
             .alpha(1f)
             .translationY(0f)
             .setDuration(duration)
-            .setInterpolator(Interpolators.DECELERATE_2)
+            .setInterpolator(app.lawnchair.views.GlowGlass.Motion.ENTER)
             .start()
     }
 
@@ -119,7 +118,7 @@ class EditModePageStrip @JvmOverloads constructor(
             .alpha(0f)
             .translationY(offset)
             .setDuration(duration)
-            .setInterpolator(Interpolators.ACCELERATE)
+            .setInterpolator(app.lawnchair.views.GlowGlass.Motion.EXIT)
             .withEndAction { applyHiddenState() }
             .start()
     }

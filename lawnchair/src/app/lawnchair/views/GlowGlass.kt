@@ -27,8 +27,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.animation.Interpolator
-import android.view.animation.OvershootInterpolator
-import android.view.animation.PathInterpolator
 import android.widget.Button
 import android.widget.TextView
 import com.android.launcher3.R
@@ -94,18 +92,28 @@ object GlowGlass {
         const val CAPTION = 12f
     }
 
+    /**
+     * Glow motion is spring motion, like iOS: every curve is a spring's step response
+     * ([GlowSpringInterpolator]), so things leave smoothly, keep their momentum and settle
+     * softly. Springs front-load their travel, so the durations are a bit longer than the
+     * bezier ones were; the motion still reads as quick.
+     */
     object Motion {
-        const val SHORT = 180L
-        const val MEDIUM = 280L
-        const val LONG = 400L
+        const val SHORT = 220L
+        const val MEDIUM = 340L
+        const val LONG = 460L
 
-        /** Opening: starts gently, glides to a soft stop (no jump on the first frame). */
-        @JvmField val ENTER: Interpolator = PathInterpolator(0.2f, 0.8f, 0.2f, 1f)
+        /** Opening: a lively spring that lands softly (overshoot well under 1%). */
+        @JvmField val ENTER: Interpolator = GlowSpringInterpolator(0.86f)
 
-        /** Closing: eases in and eases out, so nothing stops dead at the end. */
-        @JvmField val EXIT: Interpolator = PathInterpolator(0.4f, 0f, 0.2f, 1f)
-        @JvmField val STANDARD: Interpolator = PathInterpolator(0.25f, 0.1f, 0.25f, 1f)
-        @JvmField val POP: Interpolator = OvershootInterpolator(0.7f)
+        /** Closing: a critically damped spring, nothing bounces on the way out. */
+        @JvmField val EXIT: Interpolator = GlowSpringInterpolator(1f)
+
+        /** Small changes (fades, highlights): critically damped, like EXIT. */
+        @JvmField val STANDARD: Interpolator = GlowSpringInterpolator(1f)
+
+        /** Things that pop out (menus, bubbles, the edit menu): a visible little bounce. */
+        @JvmField val POP: Interpolator = GlowSpringInterpolator(0.68f)
     }
 
     /** Minimum touch target recommended by Android accessibility guidelines. */

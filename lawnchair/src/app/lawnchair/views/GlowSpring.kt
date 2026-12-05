@@ -73,5 +73,31 @@ object GlowSpring {
         }
         player.start()
     }
+}
 
+/**
+ * A spring's step response as a time curve, so fixed-length animations (menus, folders,
+ * the library, edit mode) move like springs: they leave smoothly, carry their momentum and
+ * settle, instead of following a bezier. [damping] < 1 overshoots a little (0.62: a visible
+ * bounce, 0.86: just a soft landing); the curve is scaled so it settles exactly at t = 1.
+ */
+class GlowSpringInterpolator(private val damping: Float) : android.view.animation.Interpolator {
+
+    // Natural frequency chosen so the envelope has decayed to e^-7 at t = 1
+    private val omega = 7f / damping
+    private val dampedOmega = omega * kotlin.math.sqrt(1f - damping * damping).coerceAtLeast(0.0001f)
+    private val end = raw(1f)
+
+    private fun raw(t: Float): Float {
+        val envelope = kotlin.math.exp(-damping * omega * t)
+        return if (damping >= 0.999f) {
+            1f - envelope * (1f + omega * t)
+        } else {
+            1f - envelope * (kotlin.math.cos(dampedOmega * t) +
+                (damping * omega / dampedOmega) * kotlin.math.sin(dampedOmega * t))
+        }
+    }
+
+    override fun getInterpolation(input: Float): Float =
+        if (input >= 1f) 1f else raw(input) / end
 }
