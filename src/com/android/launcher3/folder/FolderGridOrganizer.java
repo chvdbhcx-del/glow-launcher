@@ -44,13 +44,16 @@ public class FolderGridOrganizer {
     private boolean mDisplayingUpperLeftQuadrant = false;
     private static final int PREVIEW_MAX_ROWS = 3;
     private static final int PREVIEW_MAX_COLUMNS = 3;
+    private static final int GLOW_GRID = 3;
 
     /**
      * Note: must call {@link #setFolderInfo(FolderInfo)} manually for verifier to work.
      */
     public FolderGridOrganizer(int maxCountX, int maxCountY) {
-        mMaxCountX = maxCountX;
-        mMaxCountY = maxCountY;
+        // Glow (iOS): an open folder is always a 3x3 page, whatever the grid setting, so it
+        // matches the 3x3 folder icon and every page has the same square panel
+        mMaxCountX = Math.min(maxCountX, GLOW_GRID);
+        mMaxCountY = Math.min(maxCountY, GLOW_GRID);
         mMaxItemsPerPage = mMaxCountX * mMaxCountY;
     }
 
@@ -99,6 +102,13 @@ public class FolderGridOrganizer {
      * maintaining the restrictions of {@link #mMaxCountX} &amp; {@link #mMaxCountY}.
      */
     private void calculateGridSize(int count) {
+        if (count > 0) {
+            // Glow: the panel keeps its full 3x3 size even with two apps, like iOS; the apps
+            // fill it from the top left instead of stretching a 2x1 panel
+            mCountX = mMaxCountX;
+            mCountY = mMaxCountY;
+            return;
+        }
         boolean done;
         int gridCountX = mCountX;
         int gridCountY = mCountY;
