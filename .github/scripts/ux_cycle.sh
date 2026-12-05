@@ -113,10 +113,17 @@ if [ "${#ICONS[@]}" -ge 2 ]; then
   adb logcat -d -b crash > "$OUT/44-crash.txt" || true
   adb logcat -d -s AndroidRuntime:E Launcher:E > "$OUT/44-errors.txt" || true
   # Open the new folder
-  tap_text "Folder" || SUB=1 tap_text "Folder:"
+  SUB=1 tap_text "Unnamed folder" || SUB=1 tap_text "Folder:"
   shot 45-new-folder-open 3
+  # Rename it from the floating title
+  tap_text "Edit Name" || tap_text "Unnamed folder"
+  sleep 1
+  adb shell input text "Test"
+  adb shell input keyevent KEYCODE_ENTER
+  shot 46-folder-renamed 2
   back
   home 3
+  adb logcat -d -b crash > "$OUT/46-crash.txt" || true
 fi
 
 # Long press on a home icon (app popup)
