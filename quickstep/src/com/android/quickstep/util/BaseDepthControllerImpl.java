@@ -256,7 +256,12 @@ public class BaseDepthControllerImpl implements BaseDepthController {
         boolean isSurfaceOpaque = !mHasContentBehindLauncher && hasOpaqueBg && !mPauseBlurs;
 
         float blurAmount;
-        if (enableScalingRevealHomeAnimation()) {
+        if (isGlowSideLibraryTransition()) {
+            // Glow: the App Library is frosted almost at once. With the stock mapping the
+            // blur only reached full strength at the very end of the open (the library slid
+            // in over a sharp wallpaper and turned frosty a moment later)
+            blurAmount = Interpolators.clampToProgress(depth, 0, GLOW_LIBRARY_FULL_BLUR_DEPTH);
+        } else if (enableScalingRevealHomeAnimation()) {
             blurAmount = mapDepthToBlur(depth);
         } else {
             blurAmount = depth;
@@ -512,6 +517,22 @@ public class BaseDepthControllerImpl implements BaseDepthController {
      * Maps depth values to blur amounts as a percentage of the max blur.
      * The blur percentage grows linearly with depth, and maxes out at 30% depth.
      */
+    /** Glow: depth at which the App Library's blur is at full strength (its full depth is ~0.33). */
+    private static final float GLOW_LIBRARY_FULL_BLUR_DEPTH = 0.06f;
+
+    /** Glow: the side App Library is open, opening or closing. */
+    private boolean isGlowSideLibraryTransition() {
+        try {
+            if (!app.lawnchair.allapps.GlowSideLibrary.isEnabled(mLauncher)) return false;
+            var sm = mLauncher.getStateManager();
+            return sm.getState() == LauncherState.ALL_APPS
+                    || sm.getTargetState() == LauncherState.ALL_APPS
+                    || (sm.isInTransition() && sm.getCurrentStableState() == LauncherState.ALL_APPS);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static float mapDepthToBlur(float depth) {
         return Interpolators.clampToProgress(depth, 0, 0.3f);
     }

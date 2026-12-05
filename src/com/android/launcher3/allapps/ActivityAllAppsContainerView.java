@@ -1833,12 +1833,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 if (mGlowPanelBlur == null) {
                     mGlowPanelBlur = new app.lawnchair.views.GlowPanelBlur(glowL.getScrimView());
                 }
-                // Glow: frosted from the first frame and sliding with the panel, instead of
-                // waiting for the window's depth blur to build up behind the whole screen
-                if (Utilities.ATLEAST_S) {
-                    mGlowPanelBlur.draw(canvas, leftWithScale, topWithScale, rightWithScale,
-                            bottomWithOffset, getAlpha(), glowFeatherLeft);
-                }
+                // The blur behind the library is the window's depth blur (it reaches full
+                // strength early in the open, see BaseDepthControllerImpl). Blur regions drawn
+                // here stopped that window blur from showing on phones while the library moved.
                 int tint = ColorUtils.setAlphaComponent(bottomSheetBackgroundColor,
                         (int) (bottomSheetBackgroundAlpha * 255 * getAlpha()));
                 mGlowPanelBlur.drawTint(canvas, leftWithScale, topWithScale, rightWithScale,

@@ -63,6 +63,24 @@ shot 01-home 2
 SIZE=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
 W=${SIZE%x*}; H=${SIZE#*x}
 
+# App Library half pulled in (finger held mid-way) and half swiped away
+home 2
+adb shell input motionevent DOWN $((W * 92 / 100)) $((H / 2))
+for x in 85 75 65 55; do adb shell input motionevent MOVE $((W * x / 100)) $((H / 2)); sleep 0.05; done
+sleep 0.6
+adb exec-out screencap -p > "$OUT/47-library-half-open.png"
+adb shell input motionevent UP $((W * 55 / 100)) $((H / 2))
+sleep 2
+adb exec-out screencap -p > "$OUT/47b-library-open.png"
+adb shell input motionevent DOWN $((W * 10 / 100)) $((H / 2))
+for x in 20 30 40 50; do adb shell input motionevent MOVE $((W * x / 100)) $((H / 2)); sleep 0.05; done
+sleep 0.6
+adb exec-out screencap -p > "$OUT/48-library-half-closed.png"
+adb shell input motionevent UP $((W * 50 / 100)) $((H / 2))
+sleep 2
+adb exec-out screencap -p > "$OUT/48b-after-close.png"
+home 2
+
 # Folder creation: drop one home icon on another, then one on a dock icon (the first
 # folder ever made used to crash the launcher on a phone)
 center_of() {
