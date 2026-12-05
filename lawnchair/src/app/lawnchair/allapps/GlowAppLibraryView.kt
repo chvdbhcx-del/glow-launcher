@@ -418,7 +418,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
         if (!animate) setTilesBlur(if (canBlur) 1f else 0f)
         val cardWidth = width - 2 * dp(20)
         val cardPad = dp(16)
-        // iOS: an open category is a 3x3 grid like a folder; more apps scroll
+        // iOS: an open category is a 3x3 grid like a folder; more apps on further pages
         val columns = CATEGORY_GRID
         val cellWidth = (cardWidth - 2 * cardPad) / columns
         val cellHeight = launcher.deviceProfile.allAppsProfile.cellHeightPx
@@ -438,29 +438,75 @@ class GlowAppLibraryView @JvmOverloads constructor(
             GlowGlass.asHeading(this)
         })
         val apps = category.apps
+        // iOS folder: 3x3 pages that swipe sideways, with page dots under them
+        val pages = apps.chunked(CATEGORY_GRID * CATEGORY_GRID)
+        val pageWidth = cardWidth - 2 * cardPad
+        val rows = CATEGORY_GRID
+        val pageHeight = rows * cellHeight
+        val dots = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            visibility = if (pages.size > 1) VISIBLE else GONE
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            repeat(pages.size) { i ->
+                addView(View(context).apply {
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setColor(Color.WHITE)
+                    }
+                    alpha = if (i == 0) 1f else 0.35f
+                }, LinearLayout.LayoutParams(dp(7), dp(7)).apply {
+                    marginStart = dp(4)
+                    marginEnd = dp(4)
+                })
+            }
+        }
+        val pagerLayout = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
         val grid = RecyclerView(context).apply {
-            layoutManager = GridLayoutManager(context, columns)
+            layoutManager = pagerLayout
             itemAnimator = null
-            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = OVER_SCROLL_NEVER
             adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-                override fun getItemCount() = apps.size
+                override fun getItemCount() = pages.size
                 override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
                     object : RecyclerView.ViewHolder(FrameLayout(context).apply {
-                        layoutParams = RecyclerView.LayoutParams(cellWidth, cellHeight)
+                        layoutParams = RecyclerView.LayoutParams(pageWidth, pageHeight)
                     }) {}
 
                 override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-                    val root = holder.itemView as FrameLayout
-                    root.removeAllViews()
-                    root.addView(bubble(apps[position], root), LayoutParams(cellWidth, cellHeight))
+                    val page = holder.itemView as FrameLayout
+                    page.removeAllViews()
+                    pages[position].forEachIndexed { i, app ->
+                        page.addView(bubble(app, page), LayoutParams(cellWidth, cellHeight).apply {
+                            leftMargin = (i % columns) * cellWidth
+                            topMargin = (i / columns) * cellHeight
+                        })
+                    }
                 }
             }
+            androidx.recyclerview.widget.PagerSnapHelper().attachToRecyclerView(this)
+            addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    if (pages.size < 2 || pageWidth <= 0) return
+                    // The dot follows the page under the middle of the card
+                    val offset = recyclerView.computeHorizontalScrollOffset()
+                    val current = ((offset + pageWidth / 2) / pageWidth).coerceIn(0, pages.size - 1)
+                    for (d in 0 until dots.childCount) {
+                        val target = if (d == current) 1f else 0.35f
+                        val dot = dots.getChildAt(d)
+                        if (dot.alpha != target) {
+                            dot.animate().alpha(target).setDuration(GlowGlass.Motion.SHORT)
+                                .setInterpolator(GlowGlass.Motion.STANDARD).start()
+                        }
+                    }
+                }
+            })
         }
-        val rows = (apps.size + columns - 1) / columns
-        card.addView(grid, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            minOf(rows.coerceAtMost(CATEGORY_GRID) * cellHeight, (height * 0.62f).toInt()),
-        ))
+        card.addView(grid, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, pageHeight))
+        card.addView(dots, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(20)).apply {
+            topMargin = dp(6)
+        })
         overlay.addView(card, LayoutParams(cardWidth, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         addView(overlay, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         folderOverlay = overlay
@@ -824,6 +870,9 @@ class GlowAppLibraryView @JvmOverloads constructor(
 
     /** True while a category or the alphabetical list is open over the tiles. */
     fun hasOpenOverlay(): Boolean = folderOverlay != null || listOverlay != null
+
+    /** An open category pages sideways, so the library's swipe-back must leave it alone. */
+    fun isCategoryOpen(): Boolean = folderOverlay != null
 
     /** Closes an open category or the alphabetical list. Returns true if one was open. */
     fun closeCategory(animate: Boolean = true): Boolean {

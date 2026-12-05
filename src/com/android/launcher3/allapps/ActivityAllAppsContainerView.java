@@ -1403,7 +1403,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             if (mGlowSwipeBack == null) {
                 mGlowSwipeBack = new app.lawnchair.allapps.GlowSideLibrary.SwipeBack(glowLauncher);
             }
-            if (mGlowSwipeBack.onInterceptTouchEvent(this, ev)) {
+            if ((mGlowLibrary == null || !mGlowLibrary.isCategoryOpen())
+                    && mGlowSwipeBack.onInterceptTouchEvent(this, ev)) {
                 mTouchHandler = null;
                 return true;
             }
