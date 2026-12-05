@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
  *
  * [host] is any view in the launcher window that redraws the panel (the scrim).
  */
-class GlowPanelBlur(private val host: View, blurRadiusDp: Int = BLUR_RADIUS_DP) : Drawable.Callback {
+class GlowPanelBlur @JvmOverloads constructor(private val host: View, blurRadiusDp: Int = BLUR_RADIUS_DP) : Drawable.Callback {
 
     private val radiusPx = (blurRadiusDp * host.resources.displayMetrics.density).roundToInt()
     private var blur: Drawable? = null
