@@ -579,6 +579,8 @@ class GlowAppLibraryView @JvmOverloads constructor(
         val index = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
+            // The active letter grows out to the left of the strip
+            clipChildren = false
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             entries.forEach { (label, _) ->
                 addView(TextView(context).apply {
@@ -596,6 +598,8 @@ class GlowAppLibraryView @JvmOverloads constructor(
                 })
             }
             var lastJump = -1
+            var lit: View? = null
+            val animateScrub = GlowGlass.animationsEnabled()
             setOnTouchListener { v, ev ->
                 if (letters.isEmpty() || v.height == 0) return@setOnTouchListener false
                 val group = v as LinearLayout
@@ -605,21 +609,50 @@ class GlowAppLibraryView @JvmOverloads constructor(
                 val i = (((ev.y - first.top) / span) * letters.size).toInt().coerceIn(0, letters.size - 1)
                 if (i != lastJump) {
                     lastJump = i
-                    sections[letters[i]]?.let { layoutManager.scrollToPositionWithOffset(it, 0) }
+                    sections[letters[i]]?.let { scrubTo(list, layoutManager, it, animateScrub) }
                     bubble.text = letters[i]
-                    if (bubble.visibility != VISIBLE) {
+                    if (bubble.visibility != VISIBLE || bubble.alpha < 1f) {
+                        // The letter pops out of the middle of the screen...
+                        val hidden = bubble.visibility != VISIBLE
                         bubble.animate().cancel()
-                        bubble.alpha = 1f
                         bubble.visibility = VISIBLE
+                        if (animateScrub) {
+                            if (hidden) {
+                                bubble.alpha = 0f
+                                bubble.scaleX = 0.6f
+                                bubble.scaleY = 0.6f
+                            }
+                            bubble.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(0)
+                                .setDuration(GlowGlass.Motion.SHORT).setInterpolator(GlowGlass.Motion.POP).start()
+                        } else {
+                            bubble.alpha = 1f
+                        }
+                    } else if (animateScrub) {
+                        // ...and gives a little bump at every new letter
+                        bubble.animate().cancel()
+                        bubble.scaleX = 1.12f
+                        bubble.scaleY = 1.12f
+                        bubble.animate().scaleX(1f).scaleY(1f).setStartDelay(0)
+                            .setDuration(GlowGlass.Motion.SHORT).setInterpolator(GlowGlass.Motion.STANDARD).start()
+                    }
+                    // The letter under the finger grows and moves out from under it
+                    val child = group.getChildAt(i)
+                    if (child !== lit) {
+                        lit?.let { highlightIndexLetter(it, false, animateScrub) }
+                        child?.let { highlightIndexLetter(it, true, animateScrub) }
+                        lit = child
                     }
                     v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                 }
                 if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
                     lastJump = -1
+                    lit?.let { highlightIndexLetter(it, false, animateScrub) }
+                    lit = null
                     // The letter lingers for a moment, then fades instead of blinking out
                     bubble.animate().cancel()
                     if (GlowGlass.animationsEnabled()) {
-                        bubble.animate().alpha(0f).setStartDelay(250).setDuration(GlowGlass.Motion.SHORT)
+                        bubble.animate().alpha(0f).scaleX(0.8f).scaleY(0.8f).setStartDelay(250)
+                            .setDuration(GlowGlass.Motion.SHORT).setInterpolator(GlowGlass.Motion.EXIT)
                             .withEndAction { bubble.visibility = GONE }.start()
                     } else {
                         bubble.visibility = GONE
@@ -862,6 +895,51 @@ class GlowAppLibraryView @JvmOverloads constructor(
         return true
     }
 
+    /**
+     * Scrubbing the A-Z index: glides to the section instead of jumping. A far section is
+     * first jumped close to (a long glide would lag behind the finger), then glided into.
+     */
+    private fun scrubTo(list: RecyclerView, lm: LinearLayoutManager, position: Int, animate: Boolean) {
+        list.stopScroll()
+        if (!animate) {
+            lm.scrollToPositionWithOffset(position, 0)
+            return
+        }
+        val first = lm.findFirstVisibleItemPosition()
+        if (first == RecyclerView.NO_POSITION) {
+            lm.scrollToPositionWithOffset(position, 0)
+            return
+        }
+        if (kotlin.math.abs(position - first) > SCRUB_GLIDE_ROWS) {
+            val from = if (position > first) position - SCRUB_GLIDE_ROWS else position + SCRUB_GLIDE_ROWS
+            lm.scrollToPositionWithOffset(from.coerceIn(0, (list.adapter?.itemCount ?: 1) - 1), 0)
+        }
+        val scroller = object : androidx.recyclerview.widget.LinearSmoothScroller(context) {
+            override fun getVerticalSnapPreference() = SNAP_TO_START
+            override fun calculateSpeedPerPixel(displayMetrics: android.util.DisplayMetrics) =
+                SCRUB_MS_PER_INCH / displayMetrics.densityDpi
+            override fun calculateTimeForDeceleration(dx: Int) =
+                (calculateTimeForScrolling(dx) * 1.6f).toInt()
+        }
+        scroller.targetPosition = position
+        lm.startSmoothScroll(scroller)
+    }
+
+    private fun highlightIndexLetter(letter: View, on: Boolean, animate: Boolean) {
+        val scale = if (on) 1.6f else 1f
+        val shift = if (on) -dp(14).toFloat() * (if (layoutDirection == LAYOUT_DIRECTION_RTL) -1 else 1) else 0f
+        letter.animate().cancel()
+        if (animate) {
+            letter.animate().scaleX(scale).scaleY(scale).translationX(shift)
+                .setDuration(GlowGlass.Motion.SHORT).setInterpolator(if (on) GlowGlass.Motion.POP else GlowGlass.Motion.STANDARD)
+                .start()
+        } else {
+            letter.scaleX = scale
+            letter.scaleY = scale
+            letter.translationX = shift
+        }
+    }
+
     /** Blurs the tiles behind an open category; follows the fade smoothly, frame by frame. */
     private fun setTilesBlur(fraction: Float) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
@@ -877,6 +955,10 @@ class GlowAppLibraryView @JvmOverloads constructor(
 
     companion object {
         private const val SIDE_PADDING_DP = 20
+        /** Rows glided through when scrubbing; anything farther is jumped close to first. */
+        private const val SCRUB_GLIDE_ROWS = 8
+        /** LinearSmoothScroller's default is 25ms per inch; a scrub has to keep up with a finger. */
+        private const val SCRUB_MS_PER_INCH = 9f
         private const val TOP_FADE_DP = 28
         private const val BOTTOM_FADE_DP = 40
         private const val TILE_GAP_DP = 18
