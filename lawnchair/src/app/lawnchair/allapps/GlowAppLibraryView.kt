@@ -418,7 +418,8 @@ class GlowAppLibraryView @JvmOverloads constructor(
         if (!animate) setTilesBlur(if (canBlur) 1f else 0f)
         val cardWidth = width - 2 * dp(20)
         val cardPad = dp(16)
-        val columns = launcher.deviceProfile.numShownAllAppsColumns.coerceIn(3, 6)
+        // iOS: an open category is a 3x3 grid like a folder; more apps scroll
+        val columns = CATEGORY_GRID
         val cellWidth = (cardWidth - 2 * cardPad) / columns
         val cellHeight = launcher.deviceProfile.allAppsProfile.cellHeightPx
 
@@ -458,7 +459,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
         val rows = (apps.size + columns - 1) / columns
         card.addView(grid, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            minOf(rows * cellHeight, (height * 0.62f).toInt()),
+            minOf(rows.coerceAtMost(CATEGORY_GRID) * cellHeight, (height * 0.62f).toInt()),
         ))
         overlay.addView(card, LayoutParams(cardWidth, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         addView(overlay, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -955,6 +956,8 @@ class GlowAppLibraryView @JvmOverloads constructor(
 
     companion object {
         private const val SIDE_PADDING_DP = 20
+        /** Columns and visible rows of an open category (iOS folder style). */
+        private const val CATEGORY_GRID = 3
         /** Rows glided through when scrubbing; anything farther is jumped close to first. */
         private const val SCRUB_GLIDE_ROWS = 8
         /** LinearSmoothScroller's default is 25ms per inch; a scrub has to keep up with a finger. */
