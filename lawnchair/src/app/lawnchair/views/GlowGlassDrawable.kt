@@ -55,6 +55,11 @@ class GlowGlassDrawable @JvmOverloads constructor(
     val onLight: Boolean = GlowGlass.isLightWallpaper(context),
     /** Fill opacity 0..255 that replaces the level's own (the dock's transparency setting). */
     private val fillAlphaOverride: Int = -1,
+    /**
+     * Black 0..255 laid over the blurred wallpaper before the frost, so a pane over a dimmed
+     * backdrop stays in its tone instead of glowing with the raw wallpaper (the app menu).
+     */
+    private val blurDimAlpha: Int = 0,
 ) : Drawable(), Drawable.Callback {
 
     private val density = context.resources.displayMetrics.density
@@ -70,6 +75,7 @@ class GlowGlassDrawable @JvmOverloads constructor(
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val sheen = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val dim = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = rimWidth
@@ -110,6 +116,10 @@ class GlowGlassDrawable @JvmOverloads constructor(
         fill.alpha = drawAlpha
         sheen.alpha = drawAlpha
         rim.alpha = drawAlpha
+        if (blurDimAlpha > 0 && blur != null) {
+            dim.alpha = (blurDimAlpha * (drawAlpha / 255f)).roundToInt()
+            canvas.drawRoundRect(rect, r, r, dim)
+        }
         canvas.drawRoundRect(rect, r, r, fill)
         canvas.drawRoundRect(rect, r, r, sheen)
         val inset = rimWidth / 2f
