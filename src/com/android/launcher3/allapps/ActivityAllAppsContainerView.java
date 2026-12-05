@@ -389,6 +389,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mActivityContext.addOnDeviceProfileChangeListener(this);
         if (Utilities.ATLEAST_S) {
             java.util.function.Consumer<Boolean> listener = enabled -> {
+                if (mGlowPanelBlur != null) {
+                    mGlowPanelBlur.reset();
+                }
                 if (updateBottomSheetBackgroundColor(enabled)) {
                     invalidate();
                 }
@@ -409,6 +412,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         mActivityContext.removeOnDeviceProfileChangeListener(this);
+        if (mGlowPanelBlur != null) {
+            mGlowPanelBlur.reset();
+        }
         if (mCrossWindowBlurListener != null) {
             java.util.function.Consumer<Boolean> listener = mCrossWindowBlurListener;
             UI_HELPER_EXECUTOR.execute(() -> {
@@ -1316,6 +1322,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     private static final float[] GLOW_NO_RADII = new float[8];
+    // Glow: the library carries its own blurred wallpaper (see GlowPanelBlur)
+    @Nullable private app.lawnchair.views.GlowPanelBlur mGlowPanelBlur;
 
     private boolean isGlowFullScreenLibrary() {
         return mGlowLibrary != null
@@ -1817,6 +1825,17 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         int bottomSheetBackgroundColor = getBottomSheetBackgroundColor();
         float bottomSheetBackgroundAlpha = Color.alpha(bottomSheetBackgroundColor) / 255.0f;
         if (hasBottomSheet) {
+            if (glowFullScreen && Utilities.ATLEAST_S
+                    && mActivityContext instanceof com.android.launcher3.Launcher glowL
+                    && glowL.getScrimView() != null) {
+                // Glow: frosted from the first frame and sliding with the panel, instead of
+                // waiting for the window's depth blur to build up behind the whole screen
+                if (mGlowPanelBlur == null) {
+                    mGlowPanelBlur = new app.lawnchair.views.GlowPanelBlur(glowL.getScrimView());
+                }
+                mGlowPanelBlur.draw(canvas, leftWithScale, topWithScale, rightWithScale,
+                        bottomWithOffset, getAlpha());
+            }
             mHeaderPaint.setColor(bottomSheetBackgroundColor);
             // Glow: the panel fades with the container (Spotlight-style search)
             mHeaderPaint.setAlpha((int) (bottomSheetBackgroundAlpha * 255 * getAlpha()));
