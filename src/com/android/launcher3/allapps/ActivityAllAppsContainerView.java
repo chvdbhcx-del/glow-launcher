@@ -1825,16 +1825,26 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         int bottomSheetBackgroundColor = getBottomSheetBackgroundColor();
         float bottomSheetBackgroundAlpha = Color.alpha(bottomSheetBackgroundColor) / 255.0f;
         if (hasBottomSheet) {
-            if (glowFullScreen && Utilities.ATLEAST_S
+            // The side the library slides in from: its edge there is soft, not a hard line
+            final boolean glowFeatherLeft = getLayoutDirection() != View.LAYOUT_DIRECTION_RTL;
+            if (glowFullScreen
                     && mActivityContext instanceof com.android.launcher3.Launcher glowL
                     && glowL.getScrimView() != null) {
-                // Glow: frosted from the first frame and sliding with the panel, instead of
-                // waiting for the window's depth blur to build up behind the whole screen
                 if (mGlowPanelBlur == null) {
                     mGlowPanelBlur = new app.lawnchair.views.GlowPanelBlur(glowL.getScrimView());
                 }
-                mGlowPanelBlur.draw(canvas, leftWithScale, topWithScale, rightWithScale,
-                        bottomWithOffset, getAlpha());
+                // Glow: frosted from the first frame and sliding with the panel, instead of
+                // waiting for the window's depth blur to build up behind the whole screen
+                if (Utilities.ATLEAST_S) {
+                    mGlowPanelBlur.draw(canvas, leftWithScale, topWithScale, rightWithScale,
+                            bottomWithOffset, getAlpha(), glowFeatherLeft);
+                }
+                int tint = ColorUtils.setAlphaComponent(bottomSheetBackgroundColor,
+                        (int) (bottomSheetBackgroundAlpha * 255 * getAlpha()));
+                mGlowPanelBlur.drawTint(canvas, leftWithScale, topWithScale, rightWithScale,
+                        bottomWithOffset, tint, glowFeatherLeft);
+                // Like the stock panel over blur: no separate header protection
+                return;
             }
             mHeaderPaint.setColor(bottomSheetBackgroundColor);
             // Glow: the panel fades with the container (Spotlight-style search)
