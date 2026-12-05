@@ -463,7 +463,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         // instead of restarting on a fixed curve
         float velocity = cancelled ? 0f : velocityTowardNext
                 / Math.max(1f, getResources().getDisplayMetrics().widthPixels);
-        if (!app.lawnchair.views.GlowGlass.animationsEnabled()) {
+        if (!app.lawnchair.views.GlowGlass.INSTANCE.animationsEnabled()) {
             player.setFloatValues(progress, open ? 1f : 0f);
             player.setDuration(0);
             player.start();
