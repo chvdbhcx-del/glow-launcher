@@ -416,15 +416,17 @@ class GlowAppLibraryView @JvmOverloads constructor(
         // Frosted backdrop: the library behind the open category blurs in with the dim
         overlay.animate().setUpdateListener { setTilesBlur(if (canBlur) overlay.alpha else 0f) }
         if (!animate) setTilesBlur(if (canBlur) 1f else 0f)
-        val cardWidth = width - 2 * dp(20)
+        // iOS folder size: about 80% of the screen width, not edge to edge
+        val cardWidth = (width * CATEGORY_WIDTH_FRACTION).toInt().coerceAtMost(width - 2 * dp(20))
         val cardPad = dp(16)
-        val columns = launcher.deviceProfile.numShownAllAppsColumns.coerceIn(3, 6)
+        // iOS: an open category is a 3x3 grid like a folder; more apps on further pages
+        val columns = CATEGORY_GRID
         val cellWidth = (cardWidth - 2 * cardPad) / columns
         val cellHeight = launcher.deviceProfile.allAppsProfile.cellHeightPx
 
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = GlowGlass.drawable(context, dp(30).toFloat(), GlowGlass.Level.CARD)
+            background = GlowGlass.drawable(context, dp(36).toFloat(), GlowGlass.Level.CARD)
             setPadding(cardPad, cardPad, cardPad, cardPad)
             isClickable = true
         }
@@ -437,29 +439,75 @@ class GlowAppLibraryView @JvmOverloads constructor(
             GlowGlass.asHeading(this)
         })
         val apps = category.apps
+        // iOS folder: 3x3 pages that swipe sideways, with page dots under them
+        val pages = apps.chunked(CATEGORY_GRID * CATEGORY_GRID)
+        val pageWidth = cardWidth - 2 * cardPad
+        val rows = CATEGORY_GRID
+        val pageHeight = rows * cellHeight
+        val dots = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            visibility = if (pages.size > 1) VISIBLE else GONE
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            repeat(pages.size) { i ->
+                addView(View(context).apply {
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setColor(Color.WHITE)
+                    }
+                    alpha = if (i == 0) 1f else 0.35f
+                }, LinearLayout.LayoutParams(dp(7), dp(7)).apply {
+                    marginStart = dp(4)
+                    marginEnd = dp(4)
+                })
+            }
+        }
+        val pagerLayout = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
         val grid = RecyclerView(context).apply {
-            layoutManager = GridLayoutManager(context, columns)
+            layoutManager = pagerLayout
             itemAnimator = null
-            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = OVER_SCROLL_NEVER
             adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-                override fun getItemCount() = apps.size
+                override fun getItemCount() = pages.size
                 override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
                     object : RecyclerView.ViewHolder(FrameLayout(context).apply {
-                        layoutParams = RecyclerView.LayoutParams(cellWidth, cellHeight)
+                        layoutParams = RecyclerView.LayoutParams(pageWidth, pageHeight)
                     }) {}
 
                 override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-                    val root = holder.itemView as FrameLayout
-                    root.removeAllViews()
-                    root.addView(bubble(apps[position], root), LayoutParams(cellWidth, cellHeight))
+                    val page = holder.itemView as FrameLayout
+                    page.removeAllViews()
+                    pages[position].forEachIndexed { i, app ->
+                        page.addView(bubble(app, page), LayoutParams(cellWidth, cellHeight).apply {
+                            leftMargin = (i % columns) * cellWidth
+                            topMargin = (i / columns) * cellHeight
+                        })
+                    }
                 }
             }
+            androidx.recyclerview.widget.PagerSnapHelper().attachToRecyclerView(this)
+            addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    if (pages.size < 2 || pageWidth <= 0) return
+                    // The dot follows the page under the middle of the card
+                    val offset = recyclerView.computeHorizontalScrollOffset()
+                    val current = ((offset + pageWidth / 2) / pageWidth).coerceIn(0, pages.size - 1)
+                    for (d in 0 until dots.childCount) {
+                        val target = if (d == current) 1f else 0.35f
+                        val dot = dots.getChildAt(d)
+                        if (dot.alpha != target) {
+                            dot.animate().alpha(target).setDuration(GlowGlass.Motion.SHORT)
+                                .setInterpolator(GlowGlass.Motion.STANDARD).start()
+                        }
+                    }
+                }
+            })
         }
-        val rows = (apps.size + columns - 1) / columns
-        card.addView(grid, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            minOf(rows * cellHeight, (height * 0.62f).toInt()),
-        ))
+        card.addView(grid, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, pageHeight))
+        card.addView(dots, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(20)).apply {
+            topMargin = dp(6)
+        })
         overlay.addView(card, LayoutParams(cardWidth, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         addView(overlay, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         folderOverlay = overlay
@@ -579,6 +627,8 @@ class GlowAppLibraryView @JvmOverloads constructor(
         val index = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
+            // The active letter grows out to the left of the strip
+            clipChildren = false
             importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             entries.forEach { (label, _) ->
                 addView(TextView(context).apply {
@@ -596,6 +646,8 @@ class GlowAppLibraryView @JvmOverloads constructor(
                 })
             }
             var lastJump = -1
+            var lit: View? = null
+            val animateScrub = GlowGlass.animationsEnabled()
             setOnTouchListener { v, ev ->
                 if (letters.isEmpty() || v.height == 0) return@setOnTouchListener false
                 val group = v as LinearLayout
@@ -605,21 +657,50 @@ class GlowAppLibraryView @JvmOverloads constructor(
                 val i = (((ev.y - first.top) / span) * letters.size).toInt().coerceIn(0, letters.size - 1)
                 if (i != lastJump) {
                     lastJump = i
-                    sections[letters[i]]?.let { layoutManager.scrollToPositionWithOffset(it, 0) }
+                    sections[letters[i]]?.let { scrubTo(list, layoutManager, it, animateScrub) }
                     bubble.text = letters[i]
-                    if (bubble.visibility != VISIBLE) {
+                    if (bubble.visibility != VISIBLE || bubble.alpha < 1f) {
+                        // The letter pops out of the middle of the screen...
+                        val hidden = bubble.visibility != VISIBLE
                         bubble.animate().cancel()
-                        bubble.alpha = 1f
                         bubble.visibility = VISIBLE
+                        if (animateScrub) {
+                            if (hidden) {
+                                bubble.alpha = 0f
+                                bubble.scaleX = 0.6f
+                                bubble.scaleY = 0.6f
+                            }
+                            bubble.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(0)
+                                .setDuration(GlowGlass.Motion.SHORT).setInterpolator(GlowGlass.Motion.POP).start()
+                        } else {
+                            bubble.alpha = 1f
+                        }
+                    } else if (animateScrub) {
+                        // ...and gives a little bump at every new letter
+                        bubble.animate().cancel()
+                        bubble.scaleX = 1.12f
+                        bubble.scaleY = 1.12f
+                        bubble.animate().scaleX(1f).scaleY(1f).setStartDelay(0)
+                            .setDuration(GlowGlass.Motion.SHORT).setInterpolator(GlowGlass.Motion.STANDARD).start()
+                    }
+                    // The letter under the finger grows and moves out from under it
+                    val child = group.getChildAt(i)
+                    if (child !== lit) {
+                        lit?.let { highlightIndexLetter(it, false, animateScrub) }
+                        child?.let { highlightIndexLetter(it, true, animateScrub) }
+                        lit = child
                     }
                     v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                 }
                 if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
                     lastJump = -1
+                    lit?.let { highlightIndexLetter(it, false, animateScrub) }
+                    lit = null
                     // The letter lingers for a moment, then fades instead of blinking out
                     bubble.animate().cancel()
                     if (GlowGlass.animationsEnabled()) {
-                        bubble.animate().alpha(0f).setStartDelay(250).setDuration(GlowGlass.Motion.SHORT)
+                        bubble.animate().alpha(0f).scaleX(0.8f).scaleY(0.8f).setStartDelay(250)
+                            .setDuration(GlowGlass.Motion.SHORT).setInterpolator(GlowGlass.Motion.EXIT)
                             .withEndAction { bubble.visibility = GONE }.start()
                     } else {
                         bubble.visibility = GONE
@@ -791,6 +872,9 @@ class GlowAppLibraryView @JvmOverloads constructor(
     /** True while a category or the alphabetical list is open over the tiles. */
     fun hasOpenOverlay(): Boolean = folderOverlay != null || listOverlay != null
 
+    /** An open category pages sideways, so the library's swipe-back must leave it alone. */
+    fun isCategoryOpen(): Boolean = folderOverlay != null
+
     /** Closes an open category or the alphabetical list. Returns true if one was open. */
     fun closeCategory(animate: Boolean = true): Boolean {
         val closedList = closeList(animate)
@@ -862,6 +946,51 @@ class GlowAppLibraryView @JvmOverloads constructor(
         return true
     }
 
+    /**
+     * Scrubbing the A-Z index: glides to the section instead of jumping. A far section is
+     * first jumped close to (a long glide would lag behind the finger), then glided into.
+     */
+    private fun scrubTo(list: RecyclerView, lm: LinearLayoutManager, position: Int, animate: Boolean) {
+        list.stopScroll()
+        if (!animate) {
+            lm.scrollToPositionWithOffset(position, 0)
+            return
+        }
+        val first = lm.findFirstVisibleItemPosition()
+        if (first == RecyclerView.NO_POSITION) {
+            lm.scrollToPositionWithOffset(position, 0)
+            return
+        }
+        if (kotlin.math.abs(position - first) > SCRUB_GLIDE_ROWS) {
+            val from = if (position > first) position - SCRUB_GLIDE_ROWS else position + SCRUB_GLIDE_ROWS
+            lm.scrollToPositionWithOffset(from.coerceIn(0, (list.adapter?.itemCount ?: 1) - 1), 0)
+        }
+        val scroller = object : androidx.recyclerview.widget.LinearSmoothScroller(context) {
+            override fun getVerticalSnapPreference() = SNAP_TO_START
+            override fun calculateSpeedPerPixel(displayMetrics: android.util.DisplayMetrics) =
+                SCRUB_MS_PER_INCH / displayMetrics.densityDpi
+            override fun calculateTimeForDeceleration(dx: Int) =
+                (calculateTimeForScrolling(dx) * 1.6f).toInt()
+        }
+        scroller.targetPosition = position
+        lm.startSmoothScroll(scroller)
+    }
+
+    private fun highlightIndexLetter(letter: View, on: Boolean, animate: Boolean) {
+        val scale = if (on) 1.6f else 1f
+        val shift = if (on) -dp(14).toFloat() * (if (layoutDirection == LAYOUT_DIRECTION_RTL) -1 else 1) else 0f
+        letter.animate().cancel()
+        if (animate) {
+            letter.animate().scaleX(scale).scaleY(scale).translationX(shift)
+                .setDuration(GlowGlass.Motion.SHORT).setInterpolator(if (on) GlowGlass.Motion.POP else GlowGlass.Motion.STANDARD)
+                .start()
+        } else {
+            letter.scaleX = scale
+            letter.scaleY = scale
+            letter.translationX = shift
+        }
+    }
+
     /** Blurs the tiles behind an open category; follows the fade smoothly, frame by frame. */
     private fun setTilesBlur(fraction: Float) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
@@ -877,6 +1006,13 @@ class GlowAppLibraryView @JvmOverloads constructor(
 
     companion object {
         private const val SIDE_PADDING_DP = 20
+        /** Columns and visible rows of an open category (iOS folder style). */
+        private const val CATEGORY_GRID = 3
+        private const val CATEGORY_WIDTH_FRACTION = 0.8f
+        /** Rows glided through when scrubbing; anything farther is jumped close to first. */
+        private const val SCRUB_GLIDE_ROWS = 8
+        /** LinearSmoothScroller's default is 25ms per inch; a scrub has to keep up with a finger. */
+        private const val SCRUB_MS_PER_INCH = 9f
         private const val TOP_FADE_DP = 28
         private const val BOTTOM_FADE_DP = 40
         private const val TILE_GAP_DP = 18

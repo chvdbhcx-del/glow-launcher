@@ -63,6 +63,87 @@ shot 01-home 2
 SIZE=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
 W=${SIZE%x*}; H=${SIZE#*x}
 
+# App Library half pulled in (finger held mid-way) and half swiped away
+home 2
+adb shell input motionevent DOWN $((W * 92 / 100)) $((H / 2))
+for x in 85 75 65 55; do adb shell input motionevent MOVE $((W * x / 100)) $((H / 2)); sleep 0.05; done
+sleep 0.6
+adb exec-out screencap -p > "$OUT/47-library-half-open.png"
+adb shell input motionevent UP $((W * 55 / 100)) $((H / 2))
+sleep 2
+adb exec-out screencap -p > "$OUT/47b-library-open.png"
+adb shell input motionevent DOWN $((W * 10 / 100)) $((H / 2))
+for x in 20 30 40 50; do adb shell input motionevent MOVE $((W * x / 100)) $((H / 2)); sleep 0.05; done
+sleep 0.6
+adb exec-out screencap -p > "$OUT/48-library-half-closed.png"
+adb shell input motionevent UP $((W * 50 / 100)) $((H / 2))
+sleep 2
+adb exec-out screencap -p > "$OUT/48b-after-close.png"
+home 2
+
+# Folder creation: drop one home icon on another, then one on a dock icon (the first
+# folder ever made used to crash the launcher on a phone)
+center_of() {
+  dump
+  python3 - "$@" <<'PY'
+import re, sys
+xml = open("ui.xml", encoding="utf-8").read()
+for want in sys.argv[1:]:
+    for node in re.findall(r"<node [^>]*>", xml):
+        text = re.search(r' text="([^"]*)"', node)
+        desc = re.search(r' content-desc="([^"]*)"', node)
+        vals = ((text.group(1) if text else ""), (desc.group(1) if desc else ""))
+        if want in vals:
+            b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+            x1, y1, x2, y2 = map(int, b.groups())
+            print(want, (x1 + x2) // 2, (y1 + y2) // 2)
+            break
+PY
+}
+adb logcat -c || true
+center_of Chrome Camera Photos Clock Settings Files Gmail YouTube Maps "Play Store" Phone Messages Contacts > icons.txt
+cat icons.txt
+cp ui.xml "$OUT/40-folder-before.xml"
+adb exec-out screencap -p > "$OUT/40-folder-before.png"
+mapfile -t ICONS < icons.txt
+if [ "${#ICONS[@]}" -ge 2 ]; then
+  read -r _ AX AY <<< "${ICONS[0]}"
+  read -r _ BX BY <<< "${ICONS[1]}"
+  adb shell input draganddrop "$AX" "$AY" "$BX" "$BY" 1500
+  shot 41-folder-created 3
+  adb logcat -d -b crash > "$OUT/41-crash.txt" || true
+  back
+  home 3
+  shot 42-folder-home 1
+  # One more onto a dock icon
+  center_of Chrome Camera Photos Clock Settings Files Gmail YouTube Maps "Play Store" Phone Messages Contacts > icons2.txt
+  cat icons2.txt
+  DOCK_Y=$((H * 85 / 100))
+  read -r _ CX CY <<< "$(awk -v d="$DOCK_Y" '$3 < d' icons2.txt | head -1)"
+  read -r _ DX DY <<< "$(awk -v d="$DOCK_Y" '$3 >= d' icons2.txt | head -1)"
+  if [ -n "$CX" ] && [ -n "$DX" ]; then
+    adb shell input draganddrop "$CX" "$CY" "$DX" "$DY" 1500
+    shot 43-dock-folder-created 3
+    back
+    home 3
+    shot 44-dock-folder-home 1
+  fi
+  adb logcat -d -b crash > "$OUT/44-crash.txt" || true
+  adb logcat -d -s AndroidRuntime:E Launcher:E > "$OUT/44-errors.txt" || true
+  # Open the new folder
+  SUB=1 tap_text "Unnamed folder" || SUB=1 tap_text "Folder:"
+  shot 45-new-folder-open 3
+  # Rename it from the floating title
+  tap_text "Edit Name" || tap_text "Unnamed folder"
+  sleep 1
+  adb shell input text "Test"
+  adb shell input keyevent KEYCODE_ENTER
+  shot 46-folder-renamed 2
+  back
+  home 3
+  adb logcat -d -b crash > "$OUT/46-crash.txt" || true
+fi
+
 # Long press on a home icon (app popup)
 for app in Chrome Camera Photos Clock Settings Files Gmail; do
   if long_text "$app"; then shot 01c-icon-popup 2; back; break; fi

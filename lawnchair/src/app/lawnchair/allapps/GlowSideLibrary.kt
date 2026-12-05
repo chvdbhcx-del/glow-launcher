@@ -16,16 +16,15 @@
 
 package app.lawnchair.allapps
 
-import android.animation.Animator
-import android.animation.ObjectAnimator
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import app.lawnchair.views.GlowGlass
+import app.lawnchair.views.GlowSpring
+import com.android.launcher3.anim.AnimatorPlaybackController
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherState
-import com.android.launcher3.allapps.AllAppsTransitionController
 import kotlin.math.abs
 
 /**
@@ -88,7 +87,11 @@ object GlowSideLibrary {
         }
     }
 
-    /** A rightward swipe on the library drags it away and returns to the home screen. */
+    /**
+     * A rightward swipe on the library drags it away and returns to the home screen. The
+     * whole state change (library, home screen, blur) follows the finger, and on release
+     * it carries on with the finger's speed and settles on a spring.
+     */
     class SwipeBack(private val launcher: Launcher) {
         private val slop = ViewConfiguration.get(launcher).scaledTouchSlop
         private val minFling = 900f * launcher.resources.displayMetrics.density
@@ -96,7 +99,7 @@ object GlowSideLibrary {
         private var downY = 0f
         private var dragging = false
         private var tracker: VelocityTracker? = null
-        private var settle: Animator? = null
+        private var drag: AnimatorPlaybackController? = null
 
         fun isDragging() = dragging
 
@@ -119,6 +122,9 @@ object GlowSideLibrary {
                         dragging = true
                         downX = ev.x
                         view.parent?.requestDisallowInterceptTouchEvent(true)
+                        drag = launcher.stateManager
+                            .createAnimationToNewWorkspace(LauncherState.NORMAL, DRAG_DURATION)
+                            .also { it.dispatchOnStart() }
                         return true
                     }
                 }
@@ -131,12 +137,11 @@ object GlowSideLibrary {
         }
 
         fun onTouchEvent(view: View, ev: MotionEvent): Boolean {
-            val controller = launcher.allAppsController
             val width = view.width.coerceAtLeast(1)
             tracker?.addMovement(ev)
             when (ev.actionMasked) {
                 MotionEvent.ACTION_MOVE -> {
-                    controller.setProgress(((ev.x - downX) * direction(view) / width).coerceIn(0f, 1f))
+                    drag?.setPlayFraction(((ev.x - downX) * direction(view) / width).coerceIn(0f, 1f))
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     dragging = false
@@ -148,36 +153,33 @@ object GlowSideLibrary {
                         )
                     tracker?.recycle()
                     tracker = null
-                    val progress = controller.progress
+                    val controller = drag ?: return true
+                    drag = null
+                    val progress = controller.progressFraction
                     val close = ev.actionMasked == MotionEvent.ACTION_UP &&
                         (vx > minFling || (progress > 0.35f && vx > -minFling))
-                    if (close) {
-                        launcher.stateManager.goToState(LauncherState.NORMAL)
+                    val target = if (close) LauncherState.NORMAL else LauncherState.ALL_APPS
+                    if (!close) controller.dispatchOnCancel()
+                    controller.setEndAction {
+                        if (!launcher.isInState(target)) launcher.stateManager.goToState(target, false)
+                    }
+                    val player = controller.animationPlayer
+                    val velocity = if (ev.actionMasked == MotionEvent.ACTION_UP) vx / width else 0f
+                    if (GlowGlass.animationsEnabled()) {
+                        GlowSpring.play(launcher, player, progress, if (close) 1f else 0f, velocity)
                     } else {
-                        settle?.cancel()
-                        settle = ObjectAnimator.ofFloat(controller, AllAppsTransitionController.ALL_APPS_PROGRESS, 0f)
-                            .setDuration(GlowGlass.Motion.MEDIUM)
-                            .apply { interpolator = GlowGlass.Motion.ENTER }
-                            .also { anim ->
-                                // Any state change (Home pressed, back gesture) takes over from the snap-back
-                                val listener = object : com.android.launcher3.statemanager.StateManager.StateListener<LauncherState> {
-                                    override fun onStateTransitionStart(toState: LauncherState) {
-                                        anim.cancel()
-                                    }
-                                }
-                                launcher.stateManager.addStateListener(listener)
-                                anim.addListener(object : android.animation.AnimatorListenerAdapter() {
-                                    override fun onAnimationEnd(animation: Animator) {
-                                        launcher.stateManager.removeStateListener(listener)
-                                        if (settle === animation) settle = null
-                                    }
-                                })
-                                anim.start()
-                            }
+                        player.setFloatValues(progress, if (close) 1f else 0f)
+                        player.duration = 0
+                        player.start()
                     }
                 }
             }
             return true
+        }
+
+        private companion object {
+            /** Length of the state animation the drag scrubs through (it maps 1:1 to the finger). */
+            const val DRAG_DURATION = 360L
         }
     }
 }

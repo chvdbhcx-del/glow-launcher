@@ -38,6 +38,9 @@ class LawnchairBugReporter(private val context: Context) {
 
         val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            // Glow: keep the last crash for the launcher to show on its next start; the
+            // notification is not shown when notifications are off for the app
+            runCatching { GlowCrashNotice.save(context, Report(BugReport.TYPE_UNCAUGHT_EXCEPTION, throwable).contents()) }
             sendNotification(throwable)
             defaultHandler?.uncaughtException(thread, throwable)
         }
@@ -78,6 +81,8 @@ class LawnchairBugReporter(private val context: Context) {
 
             return BugReport(id, error, getDescription(throwable ?: return null), contentsWithHeader, reportFile)
         }
+
+        fun contents(): String = "$fileName\n${writeContents()}"
 
         private fun getDescription(throwable: Throwable): String {
             return "${throwable::class.java.name}: ${throwable.message}"

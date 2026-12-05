@@ -56,12 +56,18 @@ object GlowPopupStyle {
     private const val WIDTH_DP = 250
     private const val ROW_DP = 44
     const val RADIUS_DP = 26f
+
+    /** Black over the menu's blur: the same as the backdrop dim (GlowFolderBackdrop.DIM_ALPHA). */
+    private const val MENU_DIM_ALPHA = 90
+
+    /** White frost over that: a touch lighter than the backdrop, not a bright card. */
+    private const val MENU_FROST_ALPHA = 40
     private const val SIDE_DP = 20
     private const val GLYPH_DP = 20
     private const val SHORTCUT_ICON_DP = 22
-    private const val OPEN_SCALE_MS = 220L
+    private const val OPEN_SCALE_MS = 340L
     private const val OPEN_ALPHA_MS = 90L
-    private const val CLOSE_MS = 140L
+    private const val CLOSE_MS = 200L
     private const val GLYPH_GAP_DP = 14
     private const val GROUP_GAP_DP = 8
 
@@ -97,7 +103,9 @@ object GlowPopupStyle {
     fun menuGlass(context: android.content.Context, canBlur: Boolean): GlowGlassDrawable {
         val radius = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, RADIUS_DP, context.resources.displayMetrics)
         return if (canBlur) {
-            GlowGlassDrawable(context, radius, GlowGlass.Level.CARD, false, 64)
+            // The blur shows the wallpaper without the backdrop's dim: dim it the same way
+            // first, or the menu glows far brighter than everything around it
+            GlowGlassDrawable(context, radius, GlowGlass.Level.CARD, false, MENU_FROST_ALPHA, MENU_DIM_ALPHA)
         } else {
             GlowGlassDrawable(context, radius, GlowGlass.Level.CARD, true, 238)
         }
@@ -241,7 +249,8 @@ object GlowPopupStyle {
         if (isOpening) {
             // iOS 26 (screen recording, 60fps): ~200ms grow with a slight overshoot,
             // content readable after ~90ms.
-            val pop = android.view.animation.OvershootInterpolator(1.1f)
+            // A spring now (GlowGlass.Motion.POP), so it runs a little longer to settle
+            val pop = GlowGlass.Motion.POP
             scaleX.duration = OPEN_SCALE_MS
             scaleY.duration = OPEN_SCALE_MS
             scaleX.interpolator = pop

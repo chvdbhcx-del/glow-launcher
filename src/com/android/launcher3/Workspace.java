@@ -454,16 +454,23 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 + velocityTowardNext + " cancelled=" + cancelled + " open=" + open);
         if (!open) pull.dispatchOnCancel();
         android.animation.ValueAnimator player = pull.getAnimationPlayer();
-        player.setFloatValues(progress, open ? 1f : 0f);
-        player.setDuration((long) (GLOW_PULL_DURATION
-                * Math.max(0.35f, open ? 1f - progress : progress)));
-        player.setInterpolator(app.lawnchair.views.GlowGlass.Motion.ENTER);
         pull.setEndAction(() -> {
             if (!mLauncher.isInState(target)) {
                 mLauncher.getStateManager().goToState(target, false);
             }
         });
-        player.start();
+        // Glow: the library keeps the finger's speed and settles on a spring (inertia),
+        // instead of restarting on a fixed curve
+        float velocity = cancelled ? 0f : velocityTowardNext
+                / Math.max(1f, getResources().getDisplayMetrics().widthPixels);
+        if (!app.lawnchair.views.GlowGlass.INSTANCE.animationsEnabled()) {
+            player.setFloatValues(progress, open ? 1f : 0f);
+            player.setDuration(0);
+            player.start();
+        } else {
+            app.lawnchair.views.GlowSpring.play(getContext(), player, progress, open ? 1f : 0f,
+                    velocity);
+        }
         return true;
     }
 

@@ -487,6 +487,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         restartIfPending()
         app.lawnchair.update.GlowUpdater.maybeAutoCheck(this)
         app.lawnchair.views.GlowHints.maybeShow(this)
+        app.lawnchair.bugreport.GlowCrashNotice.maybeShow(this)
         refreshPredictionContainersFromModel()
 
         dragLayer.viewTreeObserver.addOnDrawListener(
