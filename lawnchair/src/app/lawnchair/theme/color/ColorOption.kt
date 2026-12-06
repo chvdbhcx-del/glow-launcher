@@ -34,8 +34,9 @@ sealed class ColorOption {
             { stringResource(id = R.string.wallpaper) },
             { context ->
                 val wallpaperManager = WallpaperManagerCompat.INSTANCE.get(context)
-                val primaryColor = wallpaperManager.wallpaperColors?.primaryColor
-                primaryColor ?: LawnchairBlue.color
+                // Glow: the wallpaper's most vivid colour, Glow violet on a grey wallpaper
+                wallpaperManager.wallpaperColors?.accentColor
+                    ?: app.lawnchair.wallpaper.GlowWallpaperAccent.FALLBACK
             },
         )
 
