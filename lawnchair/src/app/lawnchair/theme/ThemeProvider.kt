@@ -104,8 +104,12 @@ class ThemeProvider @Inject constructor(
         is ColorOption.SystemAccent -> systemColorScheme
 
         is ColorOption.WallpaperPrimary -> {
-            val wallpaperPrimary = wallpaperManager.wallpaperColors?.primaryColor
-            getColorScheme(wallpaperPrimary ?: ColorOption.LawnchairBlue.color, colorStyle.style)
+            // Glow: the wallpaper's most vivid colour (Liquid Glass adaptive accent)
+            val wallpaperAccent = wallpaperManager.wallpaperColors?.accentColor
+            getColorScheme(
+                wallpaperAccent ?: app.lawnchair.wallpaper.GlowWallpaperAccent.FALLBACK,
+                colorStyle.style,
+            )
         }
 
         is ColorOption.CustomColor -> getColorScheme(accentColor.color, colorStyle.style)

@@ -488,6 +488,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         app.lawnchair.update.GlowUpdater.maybeAutoCheck(this)
         app.lawnchair.views.GlowHints.maybeShow(this)
         app.lawnchair.bugreport.GlowCrashNotice.maybeShow(this)
+        app.lawnchair.views.GlowParallax.onResume(this)
         refreshPredictionContainersFromModel()
 
         dragLayer.viewTreeObserver.addOnDrawListener(
@@ -510,6 +511,11 @@ class LawnchairLauncher : QuickstepLauncher() {
         )
     }
 
+    override fun onPause() {
+        app.lawnchair.views.GlowParallax.onPause(this)
+        super.onPause()
+    }
+
     override fun onStateSetEnd(state: LauncherState) {
         super.onStateSetEnd(state)
         refreshPredictionContainersFromModel()
@@ -519,6 +525,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         // Glow: drop the edit mode and folder backdrop state tied to this instance
         app.lawnchair.views.GlowEditMode.onLauncherDestroyed(this)
         app.lawnchair.views.GlowFolderBackdrop.onLauncherDestroyed(this)
+        app.lawnchair.views.GlowParallax.onDestroy(this)
         super.onDestroy()
         // Only actually closes if required, safe to call if not enabled
         SmartspacerClient.close()

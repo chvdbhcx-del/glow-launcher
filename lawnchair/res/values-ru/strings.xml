@@ -18,6 +18,8 @@
     <string name="generic_smartspace_concatenated_desc">%1$s, %2$s</string>
     <string name="accessibility_smartspace_page">Страница %1$d из %2$d</string>
     <!-- Glow -->
+    <string name="glow_tilt_parallax_label">3D-параллакс</string>
+    <string name="glow_tilt_parallax_description">Значки парят над обоями и чуть смещаются, когда вы наклоняете телефон</string>
     <string name="glow_themes">Темы</string>
     <string name="glow_hint_library">Смахните влево с последней страницы, чтобы открыть библиотеку приложений</string>
     <string name="glow_hint_edit">Удерживайте палец на экране, чтобы изменить его</string>

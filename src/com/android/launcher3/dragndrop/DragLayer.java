@@ -489,6 +489,21 @@ public class DragLayer extends BaseDragLayer<Launcher> implements LauncherOverla
         super.dispatchDraw(canvas);
     }
 
+    @Override
+    protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        // Glow: the home screen layers float above the wallpaper (tilt parallax)
+        app.lawnchair.views.GlowParallax parallax =
+                app.lawnchair.views.GlowParallax.forLauncher(mContainer);
+        if (parallax == null || parallax.isIdle() || !parallax.isLayer(child)) {
+            return super.drawChild(canvas, child, drawingTime);
+        }
+        int save = canvas.save();
+        canvas.translate(parallax.getOffsetX(), parallax.getOffsetY());
+        boolean result = super.drawChild(canvas, child, drawingTime);
+        canvas.restoreToCount(save);
+        return result;
+    }
+
     public Scrim getWorkspaceDragScrim() {
         return mWorkspaceDragScrim;
     }

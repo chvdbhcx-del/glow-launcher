@@ -114,6 +114,12 @@ object GlowGlass {
 
         /** Things that pop out (menus, bubbles, the edit menu): a visible little bounce. */
         @JvmField val POP: Interpolator = GlowSpringInterpolator(0.68f)
+
+        /**
+         * An app opening from its icon: a spring that lands with a barely visible overshoot
+         * (~0.3%), so the window "settles" into the screen instead of braking on a curve.
+         */
+        @JvmField val APP_OPEN: Interpolator = GlowSpringInterpolator(0.88f)
     }
 
     /** Minimum touch target recommended by Android accessibility guidelines. */

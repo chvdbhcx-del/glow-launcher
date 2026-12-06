@@ -1095,6 +1095,8 @@
 
     <string name="please_wait">Please wait…</string>
     <!-- Glow -->
+    <string name="glow_tilt_parallax_label">3D parallax</string>
+    <string name="glow_tilt_parallax_description">Icons float above the wallpaper and drift a little as you tilt the phone</string>
     <string name="glow_themes">Themes</string>
     <string name="glow_hint_library">Swipe left past the last page for the App Library</string>
     <string name="glow_hint_edit">Touch and hold the home screen to edit it</string>
