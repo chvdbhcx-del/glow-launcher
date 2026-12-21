@@ -709,8 +709,9 @@ public class WidgetsFullSheet extends BaseWidgetSheet
                             .getBottomSheetOpenDuration()
             );
             Animator animator = mOpenCloseAnimation.getAnimationPlayer();
+            // Glow: the iOS sheet curve, same as Glow's own sheets
             animator.setInterpolator(AnimationUtils.loadInterpolator(
-                    getContext(), android.R.interpolator.linear_out_slow_in));
+                    getContext(), R.interpolator.glow_sheet));
             post(() -> {
                 animator.setDuration(
                                 mActivityContext

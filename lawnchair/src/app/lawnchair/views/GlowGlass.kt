@@ -177,7 +177,7 @@ object GlowGlass {
         window.setGravity(Gravity.BOTTOM)
         window.attributes = window.attributes.apply {
             dimAmount = dim
-            windowAnimations = android.R.style.Animation_InputMethod
+            windowAnimations = com.android.launcher3.R.style.GlowSheetAnimation
         }
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
