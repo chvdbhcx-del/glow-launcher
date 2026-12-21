@@ -4,7 +4,7 @@ name: UX cycle
 # and publishes the screenshots + UI dumps as a "ux-cycle-<run>" pre-release for review.
 on:
   push:
-    branches: [ 'claude/project-thread-6iz9vv' ]
+    branches: [ 'claude/project-thread-6iz9vv', 'claude/project-thread-xlgzvd' ]
     paths-ignore: [ '**.md' ]
   workflow_dispatch:
 

@@ -344,6 +344,12 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mBackground = DrawableTokens.RoundRectFolder.resolve(getContext());
         mBackground.setColor(LawnchairUtilsKt.resolveFolderBackgroundColor(getContext()));
         var alpha = LawnchairUtilsKt.getFolderBackgroundAlpha(getContext());
+        if (LawnchairUtilsKt.usesGlowFolderGlass(getContext())) {
+            // Glow (iOS 26): a light frost panel with a bright rim, not a dark slab
+            alpha = Math.round(alpha * LawnchairUtilsKt.GLOW_FOLDER_FROST);
+            mBackground.setStroke(Math.max(1, Math.round(
+                    getResources().getDisplayMetrics().density * 1.5f)), android.graphics.Color.WHITE);
+        }
         mBackground.setAlpha(alpha);
 
         mContent = findViewById(R.id.folder_content);
@@ -596,7 +602,20 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
         Selection.setSelection(mFolderName.getText(), 0, 0);
         mIsEditingName = false;
+        if (mActivityContext instanceof Launcher) {
+            app.lawnchair.views.GlowFolderTitle.update(this, mInfo.title);
+            app.lawnchair.views.GlowFolderTitle.setEditing(this, false);
+            mFolderName.setVisibility(View.INVISIBLE);
+        }
         return true;
+    }
+
+    /** Glow: a tap on the floating title renames the folder in the panel's name field. */
+    private void glowStartRename() {
+        mFolderName.setVisibility(View.VISIBLE);
+        app.lawnchair.views.GlowFolderTitle.setEditing(this, true);
+        mFolderName.requestFocus();
+        mFolderName.showKeyboard();
     }
 
     public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
@@ -909,6 +928,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 // Glow: blur and dim the home screen behind the folder
                 if (mActivityContext instanceof Launcher glowLauncher) {
                     app.lawnchair.views.GlowFolderBackdrop.show(glowLauncher);
+                    // iOS: the name floats above the panel; the field in the panel only
+                    // shows up while renaming
+                    mFolderName.setVisibility(View.INVISIBLE);
+                    app.lawnchair.views.GlowFolderTitle.show(Folder.this, mInfo.title,
+                            v -> glowStartRename());
                 }
             }
 
@@ -1037,6 +1061,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
         if (mActivityContext instanceof Launcher glowLauncher) {
             app.lawnchair.views.GlowFolderBackdrop.hide(glowLauncher, animate);
+            app.lawnchair.views.GlowFolderTitle.hide(this, animate);
         }
 
         if (animate) {
@@ -1826,6 +1851,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     @Override
     public void onFocusChange(View v, boolean hasFocus) {
         if (v == mFolderName) {
+            if (hasFocus && mActivityContext instanceof Launcher) {
+                mFolderName.setVisibility(View.VISIBLE);
+                app.lawnchair.views.GlowFolderTitle.setEditing(this, true);
+            }
             if (hasFocus) {
                 mFromLabelState = mInfo.getFromLabelState();
                 mFromTitle = mInfo.title;
@@ -1983,7 +2012,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                     return true;
                 }
                 return false;
-            } else if (!dl.isEventOverView(this, ev)) {
+            } else if (!dl.isEventOverView(this, ev)
+                    && !app.lawnchair.views.GlowFolderTitle.isOverTitle(this, dl, ev)) {
                 // Defer folder close to ACTION_UP so multi-finger gestures
                 // (e.g. 3-finger screenshot, palm swipe) don't dismiss the
                 // folder before they're recognized by the system. See issue

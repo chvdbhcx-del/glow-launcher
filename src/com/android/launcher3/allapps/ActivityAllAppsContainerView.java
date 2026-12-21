@@ -1315,9 +1315,22 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 .log(LAUNCHER_ALLAPPS_COUNT);
     }
 
+    private static final float[] GLOW_NO_RADII = new float[8];
+
+    private boolean isGlowFullScreenLibrary() {
+        return mGlowLibrary != null
+                && mActivityContext instanceof com.android.launcher3.Launcher glowLauncher
+                && app.lawnchair.allapps.GlowSideLibrary.isEnabled(glowLauncher);
+    }
+
     private void setUpGlowLibrary() {
         if (!(mActivityContext instanceof com.android.launcher3.Launcher)) {
             return;
+        }
+        // Glow: the side library is a full screen, not a sheet: no drag handle
+        if (mBottomSheetHandle != null
+                && mActivityContext.getDeviceProfile().getDeviceProperties().isPhone()) {
+            mBottomSheetHandle.setVisibility(View.INVISIBLE);
         }
         mGlowLibrary = new app.lawnchair.allapps.GlowAppLibraryView(getContext());
         // Glow: personal and work profile apps; Private Space keeps its own locked section
@@ -1792,7 +1805,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             return;
         }
 
-        final float topNoScale = panel.getTop() + translationY;
+        // Glow (iOS 26 App Library): the library fills the whole screen, status bar included,
+        // with square top corners, instead of a sheet with a rounded top below the status bar
+        final boolean glowFullScreen = isGlowFullScreenLibrary();
+        final float topNoScale = (glowFullScreen ? 0 : panel.getTop()) + translationY;
         final float topWithScale = topNoScale + verticalScaleOffset;
         final float leftWithScale = left + horizontalScaleOffset;
         final float rightWithScale = right - horizontalScaleOffset;
@@ -1811,7 +1827,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     rightWithScale,
                     bottomWithOffset);
             mTmpPath.reset();
-            mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
+            mTmpPath.addRoundRect(mTmpRectF,
+                    glowFullScreen ? GLOW_NO_RADII : mBottomSheetCornerRadii, Direction.CW);
             canvas.drawPath(mTmpPath, mHeaderPaint);
 
             // When the background panel is blurred (or fallback), we don't add header protection.

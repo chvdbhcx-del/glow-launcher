@@ -525,6 +525,18 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
 
     @Override
     protected void getTargetObjectLocation(Rect outPos) {
+        if (isGlowStyle()) {
+            // Glow: the icon's real drawn bounds (App Library tiles draw small icons with an
+            // icon size override, and the drawable bounds put the menu over the icon)
+            float scale = getPopupContainer().getDescendantRectRelativeToSelf(mOriginalIcon, outPos);
+            Rect icon = new Rect();
+            mOriginalIcon.getIconBounds(icon);
+            int left = outPos.left + Math.round(icon.left * scale);
+            int top = outPos.top + Math.round(icon.top * scale);
+            outPos.set(left, top, left + Math.round(icon.width() * scale),
+                    top + Math.round(icon.height() * scale));
+            return;
+        }
         getPopupContainer().getDescendantRectRelativeToSelf(mOriginalIcon, outPos);
         outPos.top += mOriginalIcon.getPaddingTop();
         outPos.left += mOriginalIcon.getPaddingLeft();
@@ -657,6 +669,74 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
         }
     }
 
+    // Glow: iOS-style menu (frosted card, no arrow, springs out of the icon, blurred backdrop)
+
+    private boolean isGlowStyle() {
+        return mActivityContext instanceof Launcher;
+    }
+
+    @Override
+    protected boolean preferBelowIcon() {
+        return isGlowStyle();
+    }
+
+    @Override
+    protected boolean shouldAddArrow() {
+        return !isGlowStyle() && super.shouldAddArrow();
+    }
+
+    @Override
+    protected void setupForDisplay() {
+        // Restyle first: the menu is placed by its measured size
+        if (isGlowStyle()) {
+            app.lawnchair.views.GlowPopupStyle.restyle(this);
+        }
+        super.setupForDisplay();
+    }
+
+    @Override
+    protected void assignMarginsAndBackgrounds(ViewGroup viewGroup, int backgroundColor) {
+        super.assignMarginsAndBackgrounds(viewGroup, backgroundColor);
+        if (viewGroup == this && isGlowStyle()) {
+            app.lawnchair.views.GlowPopupStyle.restyle(this);
+            measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED);
+        }
+    }
+
+    @Override
+    protected void animateOpen() {
+        if (isGlowStyle() && mOriginalIcon != null) {
+            app.lawnchair.views.GlowPopupStyle.showBackdrop(this, mOriginalIcon);
+            // iOS hides the pressed icon's name while its menu is open
+            mOriginalIcon.setTextVisibility(false);
+        }
+        super.animateOpen();
+    }
+
+    @Override
+    protected void animateClose() {
+        if (mIsOpen && isGlowStyle()) {
+            app.lawnchair.views.GlowPopupStyle.hideBackdrop(this, true, mDeferContainerRemoval);
+        }
+        super.animateClose();
+    }
+
+    @Override
+    protected AnimatorSet getOpenCloseAnimator(boolean isOpening, int scaleDuration,
+            int fadeStartDelay, int fadeDuration, int childFadeStartDelay, int childFadeDuration,
+            android.view.animation.Interpolator interpolator) {
+        if (!isGlowStyle() || mOriginalIcon == null) {
+            return super.getOpenCloseAnimator(isOpening, scaleDuration, fadeStartDelay,
+                    fadeDuration, childFadeStartDelay, childFadeDuration, interpolator);
+        }
+        Rect icon = new Rect();
+        getTargetObjectLocation(icon);
+        float pivotX = Math.max(0, Math.min(getMeasuredWidth(), icon.centerX() - getX()));
+        float pivotY = mIsAboveIcon ? getMeasuredHeight() : 0f;
+        return app.lawnchair.views.GlowPopupStyle.openCloseAnimator(
+                this, isOpening, pivotX, pivotY);
+    }
+
     @Override
     protected void onCreateCloseAnimation(AnimatorSet anim) {
         // Animate original icon's text back in.
@@ -666,6 +746,9 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
 
     @Override
     protected void closeComplete() {
+        if (isGlowStyle()) {
+            app.lawnchair.views.GlowPopupStyle.hideBackdrop(this, false, true);
+        }
         super.closeComplete();
         if (mActivityContext.getDragController() != null) {
             mActivityContext.getDragController().removeDragListener(this);

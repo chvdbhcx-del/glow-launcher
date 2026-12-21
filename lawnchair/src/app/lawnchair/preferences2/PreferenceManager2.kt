@@ -237,7 +237,7 @@ class PreferenceManager2 @Inject constructor(
     val hotseatBackgroundCornerRadius = preference(
         key = floatPreferencesKey(name = "hotseat_bg_corner_radius"),
         // Glow: rounded "glass" dock by default
-        defaultValue = 32f,
+        defaultValue = 40f,
         onSet = { reloadHelper.recreate() },
     )
 

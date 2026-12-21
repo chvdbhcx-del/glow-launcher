@@ -2,4 +2,6 @@
 <resources>
     <!-- Home screen accessibility action that opens the App Library -->
     <item name="glow_action_open_library" type="id" />
+    <!-- Tag: the app long-press menu (or one of its groups) already has the Glow look -->
+    <item name="glow_popup_styled" type="id" />
 </resources>
