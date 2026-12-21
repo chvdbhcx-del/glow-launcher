@@ -46,6 +46,7 @@ class GlowPanelBlur @JvmOverloads constructor(private val host: View, blurRadius
     private var tried = false
     private val tint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var shaderKey = 0L
+    private val shaderMatrix = android.graphics.Matrix()
 
     /**
      * Draws the blur in [left]..[bottom] (host coordinates) at [alpha] 0..1, with a soft
@@ -103,17 +104,20 @@ class GlowPanelBlur @JvmOverloads constructor(private val host: View, blurRadius
         val l = if (featherOnLeft) left - featherPx else left
         val r = if (featherOnLeft) right else right + featherPx
         val edge = if (featherOnLeft) left else right
-        val key = (edge.roundToInt().toLong() shl 32) xor (color.toLong() and 0xffffffffL) xor
-            (if (featherOnLeft) 1L shl 63 else 0L)
+        // The gradient is built once per colour and side and moved with the edge, instead
+        // of a new shader on every frame of the slide
+        val key = (color.toLong() and 0xffffffffL) xor (if (featherOnLeft) 1L shl 63 else 0L)
         if (key != shaderKey || tint.shader == null) {
             shaderKey = key
             val clear = color and 0x00ffffff
             tint.shader = if (featherOnLeft) {
-                LinearGradient(edge - featherPx, 0f, edge, 0f, clear, color, Shader.TileMode.CLAMP)
+                LinearGradient(-featherPx, 0f, 0f, 0f, clear, color, Shader.TileMode.CLAMP)
             } else {
-                LinearGradient(edge + featherPx, 0f, edge, 0f, clear, color, Shader.TileMode.CLAMP)
+                LinearGradient(featherPx, 0f, 0f, 0f, clear, color, Shader.TileMode.CLAMP)
             }
         }
+        shaderMatrix.setTranslate(edge, 0f)
+        tint.shader.setLocalMatrix(shaderMatrix)
         canvas.drawRect(l, top, r, bottom, tint)
     }
 

@@ -279,14 +279,18 @@ rec() {
   sleep 0.8
 }
 rec_end() { wait "$REC"; sleep 0.5; adb pull /sdcard/rec.mp4 "$OUT/m-$1.mp4" >/dev/null 2>&1; }
+# Coordinates are looked up before recording: a UI dump takes seconds on the emulator
+xy_of() { center_of "$1" | head -1 | awk '{print $(NF-1), $NF}'; }
 home 3
-rec folder; tap_text "Google"; sleep 1.6; back 0; rec_end folder
+FOLDER_XY=$(xy_of Google)
+APP_XY=$(xy_of Gmail)
+if [ -n "$FOLDER_XY" ]; then rec folder; adb shell input tap $FOLDER_XY; sleep 1.6; back 0; rec_end folder; fi
 home 2
-rec popup; for app in Gmail Calendar Settings; do long_text "$app" && break; done; sleep 1.2; back 0; rec_end popup
+if [ -n "$APP_XY" ]; then rec popup; adb shell input swipe $APP_XY $APP_XY 900; sleep 1.2; back 0; rec_end popup; fi
 home 2
 rec library 5
 adb shell input swipe $((W * 88 / 100)) $((H / 2)) $((W * 8 / 100)) $((H / 2)) 220
-sleep 1.6
+sleep 2
 adb shell input swipe $((W * 8 / 100)) $((H / 2)) $((W * 88 / 100)) $((H / 2)) 220
 rec_end library
 home 2
@@ -295,17 +299,21 @@ for i in 1 2 3 4; do
   sleep 2
   if has_text "A–Z"; then break; fi
 done
-rec category; tap_text "Utilities" || tap_text "Productivity"; sleep 1.5; back 0; rec_end category
+CAT_XY=$(xy_of Utilities); [ -n "$CAT_XY" ] || CAT_XY=$(xy_of Productivity)
+if [ -n "$CAT_XY" ]; then rec category; adb shell input tap $CAT_XY; sleep 1.5; back 0; rec_end category; fi
 home 2
 rec edit 5
 adb shell input swipe $((W / 2)) $((H * 30 / 100)) $((W / 2)) $((H * 30 / 100)) 1500
 sleep 1
-tap_text "Edit" || adb shell input tap $((W * 13 / 100)) $((H * 65 / 1000))
+adb shell input tap $((W * 13 / 100)) $((H * 65 / 1000))
 rec_end edit
+dump
+CUSTOMIZE_XY=$(xy_of Customize); WIDGET_XY=$(xy_of "Add widget")
+if [ -n "$CUSTOMIZE_XY" ]; then rec sheet 4; adb shell input tap $CUSTOMIZE_XY; sleep 1.5; back 0; rec_end sheet; fi
 back; home 2
-rec sheet 5; edit_menu; tap_text "Customize"; sleep 1.5; back 0; rec_end sheet
-back; home 2
-rec widgets 5; edit_menu; tap_text "Add widget"; sleep 1.5; back 0; rec_end widgets
+edit_menu
+WIDGET_XY=$(xy_of "Add widget")
+if [ -n "$WIDGET_XY" ]; then rec widgets 4; adb shell input tap $WIDGET_XY; sleep 1.5; back 0; rec_end widgets; fi
 back; home 2
 adb shell settings put global window_animation_scale 0.5
 adb shell settings put global transition_animation_scale 0.5

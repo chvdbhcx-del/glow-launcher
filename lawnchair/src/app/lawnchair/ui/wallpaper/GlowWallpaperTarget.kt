@@ -46,21 +46,21 @@ internal object GlowWallpaperTarget {
     private const val BOTH = WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
 
     /** Page text on the dark Glow background. */
-    const val TEXT = 0xFFF6F0FF.toInt()
+    const val TEXT = 0xFFF5F5F7.toInt()
 
     /**
-     * The same dark violet night as Glow settings: dark bars with light icons and a
-     * soft pink-violet-blue glow behind the content.
+     * The same graphite night as Glow settings: dark bars with light icons and one
+     * faint light from the top.
      */
     @Suppress("DEPRECATION")
     fun stylePage(activity: Activity, root: View) {
-        val base = 0xFF120B1E.toInt()
+        val base = 0xFF0E0E11.toInt()
         activity.window.statusBarColor = base
         activity.window.navigationBarColor = base
         activity.window.decorView.systemUiVisibility = 0
         root.background = GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.rgb(0x2A, 0x10, 0x3A), base, Color.rgb(0x14, 0x12, 0x34)),
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.rgb(0x1C, 0x1C, 0x21), base, base),
         )
     }
 

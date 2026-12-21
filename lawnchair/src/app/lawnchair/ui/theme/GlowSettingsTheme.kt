@@ -25,92 +25,75 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 
 /**
- * The Glow look of the settings screens: a deep violet night with pink and purple
- * light in the corners, and frosted glass cards on top of it. The launcher itself
- * uses the same palette (see GlowGlass), so settings no longer look like stock
- * Material.
+ * The Glow look of the settings screens: the same neutral graphite night and frosted
+ * cards as the launcher's glass (App Library, sheets, menus), with the theme accent for
+ * highlights. It used to be a violet night with pink corner glows, which clashed with the
+ * neutral glass everywhere else.
  */
 object GlowSettingsColors {
-    val Base = Color(0xFF120B1E)
-    val GlowPink = Color(0xFFFF4FB8)
-    val GlowViolet = Color(0xFF7B3FF2)
-    val GlowBlue = Color(0xFF4F6BFF)
+    val Base = Color(0xFF0E0E11)
 
     /** Frosted card fill and its hairline rim. */
-    val Card = Color(0x1FE9D8FF)
-    val CardPressed = Color(0x33E9D8FF)
-    val CardRim = Color(0x26FFFFFF)
+    val Card = Color(0x17FFFFFF)
+    val CardPressed = Color(0x29FFFFFF)
+    val CardRim = Color(0x1AFFFFFF)
 
-    val Accent = Color(0xFFE38BFF)
-    val OnAccent = Color(0xFF2A0B3A)
-    val Text = Color(0xFFF6F0FF)
-    val TextSecondary = Color(0xFFC3B6DB)
+    val Accent = Color(0xFFB48CFF)
+    val OnAccent = Color(0xFF14101C)
+    val Text = Color(0xFFF5F5F7)
+    val TextSecondary = Color(0xFFA1A1AA)
 }
 
 /** One fixed dark palette: the glass needs a dark night behind it to read as glass. */
 fun glowColorScheme(accent: Color = GlowSettingsColors.Accent): ColorScheme = darkColorScheme(
     primary = accent,
     onPrimary = GlowSettingsColors.OnAccent,
-    primaryContainer = Color(0xFF5B2A86),
-    onPrimaryContainer = Color(0xFFF6D9FF),
-    inversePrimary = Color(0xFF8E3FC4),
-    secondary = Color(0xFFFF8FC8),
-    onSecondary = Color(0xFF3D0A26),
-    secondaryContainer = Color(0xFF4A2462),
-    onSecondaryContainer = Color(0xFFFFD8EC),
-    tertiary = Color(0xFFA894FF),
-    onTertiary = Color(0xFF1F1252),
-    tertiaryContainer = Color(0xFF3A2A7A),
-    onTertiaryContainer = Color(0xFFE4DDFF),
+    primaryContainer = accent.copy(alpha = 0.28f).compositeOver(GlowSettingsColors.Base),
+    onPrimaryContainer = GlowSettingsColors.Text,
+    inversePrimary = accent,
+    secondary = accent,
+    onSecondary = GlowSettingsColors.OnAccent,
+    secondaryContainer = Color(0xFF2C2C31),
+    onSecondaryContainer = GlowSettingsColors.Text,
+    tertiary = accent,
+    onTertiary = GlowSettingsColors.OnAccent,
+    tertiaryContainer = Color(0xFF2C2C31),
+    onTertiaryContainer = GlowSettingsColors.Text,
     background = GlowSettingsColors.Base,
     onBackground = GlowSettingsColors.Text,
     surface = GlowSettingsColors.Base,
     onSurface = GlowSettingsColors.Text,
-    surfaceVariant = Color(0xFF2E2342),
+    surfaceVariant = Color(0xFF26262B),
     onSurfaceVariant = GlowSettingsColors.TextSecondary,
-    surfaceTint = accent,
-    inverseSurface = Color(0xFFEDE4FA),
-    inverseOnSurface = Color(0xFF231A30),
-    outline = Color(0xFF75668F),
-    outlineVariant = Color(0xFF3B3052),
+    surfaceTint = Color.Transparent,
+    inverseSurface = Color(0xFFEDEDF0),
+    inverseOnSurface = Color(0xFF1C1C20),
+    outline = Color(0xFF6E6E76),
+    outlineVariant = Color(0xFF34343A),
     scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFF3A2D52),
-    surfaceDim = Color(0xFF0E0918),
-    surfaceContainerLowest = Color(0xFF0E0918),
-    surfaceContainerLow = Color(0xFF1B1329),
-    surfaceContainer = Color(0xFF221832),
-    surfaceContainerHigh = Color(0xFF2B2040),
-    surfaceContainerHighest = Color(0xFF34284C),
+    surfaceBright = Color(0xFF34343A),
+    surfaceDim = Color(0xFF0A0A0C),
+    surfaceContainerLowest = Color(0xFF0A0A0C),
+    surfaceContainerLow = Color(0xFF16161A),
+    surfaceContainer = Color(0xFF1C1C20),
+    surfaceContainerHigh = Color(0xFF242428),
+    surfaceContainerHighest = Color(0xFF2C2C31),
 )
 
-/** Night background with soft pink, violet and blue glows in the corners. */
+/** Plain graphite night, with one faint light from the top so it isn't a flat slab. */
 fun Modifier.glowSettingsBackground(): Modifier = this
     .background(GlowSettingsColors.Base)
     .drawBehind {
         val w = size.width
         val h = size.height
-        val r = maxOf(w, h)
         drawRect(
             Brush.radialGradient(
-                listOf(GlowSettingsColors.GlowPink.copy(alpha = 0.32f), Color.Transparent),
-                center = Offset(w * 1.05f, h * 0.02f),
-                radius = r * 0.62f,
-            ),
-        )
-        drawRect(
-            Brush.radialGradient(
-                listOf(GlowSettingsColors.GlowViolet.copy(alpha = 0.34f), Color.Transparent),
-                center = Offset(-w * 0.1f, h * 0.55f),
-                radius = r * 0.6f,
-            ),
-        )
-        drawRect(
-            Brush.radialGradient(
-                listOf(GlowSettingsColors.GlowBlue.copy(alpha = 0.22f), Color.Transparent),
-                center = Offset(w * 0.9f, h * 1.02f),
-                radius = r * 0.5f,
+                listOf(Color.White.copy(alpha = 0.06f), Color.Transparent),
+                center = Offset(w * 0.5f, -h * 0.1f),
+                radius = maxOf(w, h) * 0.7f,
             ),
         )
     }
