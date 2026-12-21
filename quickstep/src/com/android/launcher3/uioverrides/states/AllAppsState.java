@@ -163,7 +163,7 @@ public class AllAppsState extends LauncherState {
         return new PageAlphaProvider(DECELERATE_2) {
             @Override
             public float getPageAlpha(int pageIndex) {
-                return isWorkspaceVisible(launcher.getDeviceProfile())
+                return isWorkspaceVisible(launcher)
                         ? superPageAlphaProvider.getPageAlpha(pageIndex)
                         : 0;
             }
@@ -173,10 +173,22 @@ public class AllAppsState extends LauncherState {
     @Override
     public int getVisibleElements(Launcher launcher) {
         int elements = ALL_APPS_CONTENT | FLOATING_SEARCH_BAR;
-        if (isWorkspaceVisible(launcher.getDeviceProfile())) {
+        if (isWorkspaceVisible(launcher)) {
             elements |= HOTSEAT_ICONS;
         }
         return elements;
+    }
+
+    /**
+     * Glow: the side App Library (iOS style) hides the home screen behind it. Left visible,
+     * its icons and dock showed through the library as blurry blobs between the tiles.
+     */
+    private static boolean isWorkspaceVisible(Launcher launcher) {
+        if (app.lawnchair.allapps.GlowSideLibrary.isEnabled(launcher)
+                && !app.lawnchair.allapps.GlowSideLibrary.getSpotlight()) {
+            return false;
+        }
+        return isWorkspaceVisible(launcher.getDeviceProfile());
     }
 
     private static boolean isWorkspaceVisible(DeviceProfile deviceProfile) {
