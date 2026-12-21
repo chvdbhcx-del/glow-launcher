@@ -172,11 +172,21 @@ object GlowGlass {
             @Suppress("DEPRECATION")
             window.navigationBarColor = Color.TRANSPARENT
             window.isNavigationBarContrastEnforced = false
+            // A floating dialog window doesn't reliably get the navigation bar inset itself
+            // (seen on the emulator: the content sat under the bar), so take the bar height
+            // from the activity window, and still follow the IME through the dialog's insets.
             val baseBottom = root.paddingBottom
+            val navBar = (dialog.ownerActivity ?: (root.context as? android.app.Activity))
+                ?.window?.decorView?.rootWindowInsets
+                ?.getInsets(android.view.WindowInsets.Type.navigationBars())?.bottom ?: 0
+            root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, baseBottom + navBar)
             root.setOnApplyWindowInsetsListener { v, insets ->
-                val bottom = insets.getInsets(
-                    android.view.WindowInsets.Type.navigationBars() or android.view.WindowInsets.Type.ime(),
-                ).bottom
+                val bottom = maxOf(
+                    navBar,
+                    insets.getInsets(
+                        android.view.WindowInsets.Type.navigationBars() or android.view.WindowInsets.Type.ime(),
+                    ).bottom,
+                )
                 v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, baseBottom + bottom)
                 insets
             }
