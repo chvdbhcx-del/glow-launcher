@@ -272,16 +272,9 @@ home
 adb shell settings put global window_animation_scale 1
 adb shell settings put global transition_animation_scale 1
 adb shell settings put global animator_duration_scale 1
-# The software GPU draws ~5-7 fps at full size; a quarter of the pixels (same dp layout)
-# lets the recordings show the actual motion instead of dropped frames
-DENSITY=$(adb shell wm density | grep -o '[0-9]*' | tail -1)
-adb shell wm size $((W / 2))x$((H / 2))
-adb shell wm density $((DENSITY / 2))
-sleep 4
-W=$((W / 2)); H=$((H / 2))
 rec() {
   adb shell rm -f /sdcard/rec.mp4
-  adb shell screenrecord --time-limit "${2:-4}" --bit-rate 6000000 /sdcard/rec.mp4 &
+  adb shell screenrecord --time-limit "${2:-4}" --bit-rate 6000000 --size 540x1200 /sdcard/rec.mp4 &
   REC=$!
   sleep 0.8
 }
@@ -322,10 +315,6 @@ edit_menu
 WIDGET_XY=$(xy_of "Add widget")
 if [ -n "$WIDGET_XY" ]; then rec widgets 4; adb shell input tap $WIDGET_XY; sleep 1.5; back 0; rec_end widgets; fi
 back; home 2
-adb shell wm size reset
-adb shell wm density reset
-sleep 4
-W=$((W * 2)); H=$((H * 2))
 adb shell settings put global window_animation_scale 0.5
 adb shell settings put global transition_animation_scale 0.5
 
