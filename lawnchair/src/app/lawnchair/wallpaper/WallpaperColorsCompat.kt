@@ -5,6 +5,8 @@ import androidx.annotation.IntDef
 data class WallpaperColorsCompat(
     val primaryColor: Int,
     @ColorsHints val colorHints: Int,
+    /** Glow: the wallpaper's most vivid colour, ready to use as an accent (see GlowWallpaperAccent). */
+    val accentColor: Int = primaryColor,
 ) {
 
     companion object {

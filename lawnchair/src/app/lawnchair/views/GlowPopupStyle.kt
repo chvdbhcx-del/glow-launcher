@@ -67,8 +67,13 @@ object GlowPopupStyle {
     private const val SHORTCUT_ICON_DP = 22
     private const val OPEN_SCALE_MS = 340L
     private const val OPEN_ALPHA_MS = 90L
-    private const val CLOSE_MS = 200L
+    private const val CLOSE_MS = GlowGlass.Motion.MENU_CLOSE_MS
     private const val GLYPH_GAP_DP = 14
+
+    /** The long-pressed icon lifts to this size, on a soft spring with a small bounce. */
+    private const val LIFT_SCALE = 1.06f
+    private const val LIFT_STIFFNESS = 700f
+    private const val LIFT_DAMPING = 0.55f
     private const val GROUP_GAP_DP = 8
 
     private const val DESTRUCTIVE = 0xFFFF5A52.toInt()
@@ -303,14 +308,23 @@ object GlowPopupStyle {
         }
         copy.translationX = rect.left + bounds.left * scale
         copy.translationY = rect.top + bounds.top * scale
+        // The finger is still down: the icon sits sunk by the press spring. The sharp copy
+        // starts at that size and the icon underneath snaps back where nobody sees it, so
+        // nothing jumps when the menu takes over (the copy used to appear at full size over
+        // a sunk icon, a visible pop on every long press)
+        val pressedScale = GlowIconPress.currentScale(icon)
+        GlowIconPress.cancel(icon)
+        copy.scaleX = pressedScale
+        copy.scaleY = pressedScale
         dragLayer.addView(copy, GlowFolderBackdrop.indexAboveScrim(launcher).coerceIn(0, dragLayer.childCount), lp)
         iconCopies[popup] = copy
-        // The pressed icon lifts a little while the menu comes out of it
+        // The pressed icon lifts a little while the menu comes out of it, on a real spring
+        // that carries on from the press
         if (GlowGlass.animationsEnabled()) {
-            copy.animate().scaleX(1.04f).scaleY(1.04f)
-                .setDuration(GlowGlass.Motion.MEDIUM)
-                .setInterpolator(GlowGlass.Motion.POP)
-                .start()
+            GlowIconPress.springViewScale(copy, LIFT_SCALE, LIFT_STIFFNESS, LIFT_DAMPING)
+        } else {
+            copy.scaleX = 1f
+            copy.scaleY = 1f
         }
     }
 
@@ -323,13 +337,18 @@ object GlowPopupStyle {
         if (holders.remove(popup) == null) return
         val launcher = runCatching { Launcher.getLauncher(popup.context) }.getOrNull() ?: return
         val copy = iconCopies.remove(popup)
-        val removeCopy = Runnable { (copy?.parent as? ViewGroup)?.removeView(copy) }
+        val removeCopy = Runnable {
+            copy?.let { GlowIconPress.cancelViewScale(it) }
+            (copy?.parent as? ViewGroup)?.removeView(copy)
+        }
         if (dragStarted) {
             removeCopy.run()
         } else if (copy != null && GlowGlass.animationsEnabled()) {
+            // Settles back to the icon's size by the time the backdrop has cleared
+            GlowIconPress.cancelViewScale(copy)
             copy.animate().cancel()
             copy.animate().scaleX(1f).scaleY(1f)
-                .setDuration(GlowGlass.Motion.SHORT)
+                .setDuration(GlowGlass.Motion.MENU_CLOSE_MS)
                 .setInterpolator(GlowGlass.Motion.EXIT)
                 .start()
         }

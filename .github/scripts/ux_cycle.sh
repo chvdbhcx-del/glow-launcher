@@ -134,7 +134,7 @@ if [ "${#ICONS[@]}" -ge 2 ]; then
   SUB=1 tap_text "Unnamed folder" || SUB=1 tap_text "Folder:"
   shot 45-new-folder-open 3
   # Rename it from the floating title
-  tap_text "Edit Name" || tap_text "Unnamed folder"
+  tap_text "Folder" || tap_text "Edit Name" || tap_text "Unnamed folder"
   sleep 1
   adb shell input text "Test"
   adb shell input keyevent KEYCODE_ENTER
@@ -266,6 +266,78 @@ adb shell input swipe $((W / 2)) $((H * 4 / 100)) $((W / 2)) $((H * 50 / 100)) 3
 shot 04b-swipe-down 2
 adb shell cmd statusbar collapse
 home
+
+# Motion: record the main transitions at 1x animation speed (videos are reviewed frame by
+# frame for jumps, pops and double animations; the software GPU makes them slower than a phone)
+adb shell settings put global window_animation_scale 1
+adb shell settings put global transition_animation_scale 1
+adb shell settings put global animator_duration_scale 1
+rec() {
+  adb shell rm -f /sdcard/rec.mp4
+  adb shell screenrecord --time-limit "${2:-4}" --bit-rate 6000000 --size 540x1200 /sdcard/rec.mp4 &
+  REC=$!
+  sleep 0.8
+}
+rec_end() { wait "$REC"; sleep 0.5; adb pull /sdcard/rec.mp4 "$OUT/m-$1.mp4" >/dev/null 2>&1; }
+# Coordinates are looked up before recording: a UI dump takes seconds on the emulator
+xy_of() { center_of "$1" | head -1 | awk '{print $(NF-1), $NF}'; }
+home 3
+FOLDER_XY=$(xy_of Google)
+APP_XY=$(xy_of Gmail)
+if [ -n "$FOLDER_XY" ]; then rec folder; adb shell input tap $FOLDER_XY; sleep 1.6; back 0; rec_end folder; fi
+home 2
+if [ -n "$APP_XY" ]; then rec popup; adb shell input swipe $APP_XY $APP_XY 900; sleep 1.2; back 0; rec_end popup; fi
+home 2
+rec library 5
+adb shell input swipe $((W * 88 / 100)) $((H / 2)) $((W * 8 / 100)) $((H / 2)) 220
+sleep 2
+adb shell input swipe $((W * 8 / 100)) $((H / 2)) $((W * 88 / 100)) $((H / 2)) 220
+rec_end library
+home 2
+for i in 1 2 3 4; do
+  adb shell input swipe $((W * 88 / 100)) $((H / 2)) $((W * 8 / 100)) $((H / 2)) 220
+  sleep 2
+  if has_text "A–Z"; then break; fi
+done
+CAT_XY=$(xy_of Utilities); [ -n "$CAT_XY" ] || CAT_XY=$(xy_of Productivity)
+if [ -n "$CAT_XY" ]; then rec category; adb shell input tap $CAT_XY; sleep 1.5; back 0; rec_end category; fi
+home 2
+rec edit 5
+adb shell input swipe $((W / 2)) $((H * 30 / 100)) $((W / 2)) $((H * 30 / 100)) 1500
+sleep 1
+adb shell input tap $((W * 13 / 100)) $((H * 65 / 1000))
+rec_end edit
+dump
+CUSTOMIZE_XY=$(xy_of Customize); WIDGET_XY=$(xy_of "Add widget")
+if [ -n "$CUSTOMIZE_XY" ]; then rec sheet 4; adb shell input tap $CUSTOMIZE_XY; sleep 1.5; back 0; rec_end sheet; fi
+back; home 2
+edit_menu
+WIDGET_XY=$(xy_of "Add widget")
+if [ -n "$WIDGET_XY" ]; then rec widgets 4; adb shell input tap $WIDGET_XY; sleep 1.5; back 0; rec_end widgets; fi
+back; home 2
+adb shell settings put global window_animation_scale 0.5
+adb shell settings put global transition_animation_scale 0.5
+
+# Three-button navigation: nothing may sit under the taller bar
+if adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton; then
+  sleep 4
+  home 3
+  shot 50-3btn-home 1
+  tap_text "Google" && { shot 51-3btn-folder 2; back; }
+  for i in 1 2 3 4; do
+    adb shell input swipe $((W * 88 / 100)) $((H / 2)) $((W * 8 / 100)) $((H / 2)) 220
+    sleep 3
+    if has_text "A–Z"; then break; fi
+  done
+  shot 52-3btn-library 1
+  edit_menu; tap_text "Customize" && shot 53-3btn-customize 3
+  back; home
+  edit_menu; tap_text "Add widget" && shot 54-3btn-widgets 4
+  back; back; home
+  adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural
+  sleep 4
+  home 3
+fi
 
 # Dark mode pass
 adb shell cmd uimode night yes

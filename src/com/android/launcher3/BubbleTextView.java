@@ -686,7 +686,19 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         if (mStayPressed) {
             mergeDrawableStates(drawableState, STATE_PRESSED);
         }
+        if (app.lawnchair.views.GlowIconPress.isEnabled()) {
+            // Glow: the press is a spring on the icon (setPressed below), not AOSP's grow
+            return app.lawnchair.views.GlowIconPress.withoutPressedState(drawableState);
+        }
         return drawableState;
+    }
+
+    @Override
+    public void setPressed(boolean pressed) {
+        super.setPressed(pressed);
+        if (app.lawnchair.views.GlowIconPress.isEnabled()) {
+            app.lawnchair.views.GlowIconPress.setPressed(this, mIcon, pressed);
+        }
     }
 
     /** Returns the icon for this view. */
@@ -1608,6 +1620,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     private void resetIconScale() {
+        app.lawnchair.views.GlowIconPress.cancel(this);
         if (mIcon != null) {
             mIcon.resetScale();
         }

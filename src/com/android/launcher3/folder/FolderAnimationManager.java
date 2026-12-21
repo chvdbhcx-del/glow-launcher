@@ -110,9 +110,19 @@ public class FolderAnimationManager implements FolderAnimationCreator {
         mIsOpening = true;
 
         Resources res = mContent.getResources();
-        mDuration = res.getInteger(R.integer.config_materialFolderExpandDuration);
         mDelay = res.getInteger(R.integer.config_folderDelay);
 
+        if (folder.mActivityContext instanceof com.android.launcher3.Launcher
+                && app.lawnchair.views.GlowGlass.INSTANCE.animationsEnabled()) {
+            // Glow: the panel, its icons, the backdrop and the title share one spring clock
+            mDuration = (int) app.lawnchair.views.GlowGlass.Motion.FOLDER_MS;
+            mFolderOpenInterpolator = app.lawnchair.views.GlowGlass.Motion.ENTER;
+            mFolderCloseInterpolator = app.lawnchair.views.GlowGlass.Motion.EXIT;
+            mLargeFolderPreviewItemOpenInterpolator = app.lawnchair.views.GlowGlass.Motion.ENTER;
+            mLargeFolderPreviewItemCloseInterpolator = app.lawnchair.views.GlowGlass.Motion.EXIT;
+            return;
+        }
+        mDuration = res.getInteger(R.integer.config_materialFolderExpandDuration);
         mFolderOpenInterpolator = AnimationUtils.loadInterpolator(mContext,
                 R.interpolator.standard_interpolator);
         mFolderCloseInterpolator = AnimationUtils.loadInterpolator(mContext,

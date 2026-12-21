@@ -44,6 +44,14 @@ internal class WallpaperManagerCompatVS(context: Context) : WallpaperManagerComp
         if ((platformHints and WallpaperColors.HINT_SUPPORTS_DARK_THEME) != 0) {
             hints = hints or HINT_SUPPORTS_DARK_THEME
         }
-        this.wallpaperColors = WallpaperColorsCompat(wallpaperColors.primaryColor.toArgb(), hints)
+        this.wallpaperColors = WallpaperColorsCompat(
+            primaryColor = wallpaperColors.primaryColor.toArgb(),
+            colorHints = hints,
+            accentColor = GlowWallpaperAccent.pick(
+                wallpaperColors.primaryColor.toArgb(),
+                wallpaperColors.secondaryColor?.toArgb(),
+                wallpaperColors.tertiaryColor?.toArgb(),
+            ),
+        )
     }
 }

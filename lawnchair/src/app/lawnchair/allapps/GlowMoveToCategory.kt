@@ -200,19 +200,7 @@ object GlowMoveToCategory {
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
             dialog.setContentView(root)
             dialog.setCanceledOnTouchOutside(true)
-            dialog.window?.apply {
-                setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-                setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
-                setGravity(Gravity.BOTTOM)
-                attributes = attributes.apply {
-                    dimAmount = 0.25f
-                    windowAnimations = android.R.style.Animation_InputMethod
-                }
-                addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                if (canBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    setBackgroundBlurRadius(dp(30))
-                }
-            }
+            GlowGlass.setUpSheetWindow(dialog, root, 0.25f, canBlur)
             dialog.show()
         }
 

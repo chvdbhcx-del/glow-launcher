@@ -127,6 +127,11 @@ fun HomeScreenPreferences(
                 prefs.wallpaperScrolling.getAdapter(),
                 label = stringResource(id = R.string.wallpaper_scrolling_label),
             )
+            SwitchPreference(
+                prefs.glowTiltParallax.getAdapter(),
+                label = stringResource(id = R.string.glow_tilt_parallax_label),
+                description = stringResource(id = R.string.glow_tilt_parallax_description),
+            )
             ExpandAndShrink(visible = Utilities.ATLEAST_R) {
                 SwitchPreference(
                     prefs2.wallpaperDepthEffect.getAdapter(),

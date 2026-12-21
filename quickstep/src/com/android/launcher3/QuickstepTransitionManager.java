@@ -317,10 +317,17 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             mSystemUiProxy.setStartingWindowListener(mStartingWindowListener);
         }
 
-        mOpeningXInterpolator = AnimationUtils.loadInterpolator(
-                launcher, R.interpolator.app_open_x);
-        mOpeningInterpolator = AnimationUtils.loadInterpolator(
-                launcher, R.interpolator.emphasized_interpolator);
+        if (app.lawnchair.views.GlowGlass.INSTANCE.animationsEnabled()) {
+            // Glow (Liquid Glass): the app grows out of its icon on a spring, fast off the
+            // icon and landing softly with a hint of overshoot, both axes on the same curve
+            mOpeningInterpolator = app.lawnchair.views.GlowGlass.Motion.APP_OPEN;
+            mOpeningXInterpolator = app.lawnchair.views.GlowGlass.Motion.APP_OPEN;
+        } else {
+            mOpeningXInterpolator = AnimationUtils.loadInterpolator(
+                    launcher, R.interpolator.app_open_x);
+            mOpeningInterpolator = AnimationUtils.loadInterpolator(
+                    launcher, R.interpolator.emphasized_interpolator);
+        }
         mCoordinateTransfer = new RemoteAnimationCoordinateTransfer(mLauncher);
         mLatencyTracker = LatencyTracker.getInstance(launcher);
     }

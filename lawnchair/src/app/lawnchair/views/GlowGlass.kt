@@ -114,6 +114,26 @@ object GlowGlass {
 
         /** Things that pop out (menus, bubbles, the edit menu): a visible little bounce. */
         @JvmField val POP: Interpolator = GlowSpringInterpolator(0.68f)
+
+        /**
+         * An app opening from its icon: a spring that lands with a barely visible overshoot
+         * (~0.3%), so the window "settles" into the screen instead of braking on a curve.
+         */
+        @JvmField val APP_OPEN: Interpolator = GlowSpringInterpolator(0.88f)
+
+        /**
+         * One timing for everything a folder moves: the panel growing out of its icon, the
+         * blurred backdrop and the floating title. They used to run on three clocks (200ms
+         * on a material curve, 220ms and a delayed 280ms on springs) and visibly drifted
+         * apart, which read as a stutter.
+         */
+        const val FOLDER_MS = 260L
+
+        /**
+         * One timing for the long-press menu's way out: the menu, the backdrop and the
+         * lifted icon copy all finish together (the copy used to be cut off mid-move).
+         */
+        const val MENU_CLOSE_MS = 180L
     }
 
     /** Minimum touch target recommended by Android accessibility guidelines. */
@@ -138,7 +158,57 @@ object GlowGlass {
      */
     @JvmStatic
     fun sheetColor(canBlur: Boolean): Int =
-        android.graphics.Color.argb(if (canBlur) 238 else 255, 34, 30, 44)
+        android.graphics.Color.argb(if (canBlur) 238 else 255, 28, 28, 32)
+
+    /**
+     * Window setup shared by every Glow bottom sheet. The sheet window draws under the
+     * navigation bar and pads its content by the bar's height, so the glass runs down to
+     * the screen edge instead of stopping above the gesture bar with a strip of home
+     * screen showing below it.
+     */
+    @JvmStatic
+    fun setUpSheetWindow(dialog: android.app.Dialog, root: View, dim: Float, canBlur: Boolean) {
+        val window = dialog.window ?: return
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        window.setLayout(
+            android.view.WindowManager.LayoutParams.MATCH_PARENT,
+            android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+        )
+        window.setGravity(Gravity.BOTTOM)
+        window.attributes = window.attributes.apply {
+            dimAmount = dim
+            windowAnimations = android.R.style.Animation_InputMethod
+        }
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+            window.attributes = window.attributes.apply { fitInsetsTypes = 0 }
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = Color.TRANSPARENT
+            window.isNavigationBarContrastEnforced = false
+            // A floating dialog window doesn't reliably get the navigation bar inset itself
+            // (seen on the emulator: the content sat under the bar), so take the bar height
+            // from the activity window, and still follow the IME through the dialog's insets.
+            val baseBottom = root.paddingBottom
+            val navBar = (dialog.ownerActivity ?: (root.context as? android.app.Activity))
+                ?.window?.decorView?.rootWindowInsets
+                ?.getInsets(android.view.WindowInsets.Type.navigationBars())?.bottom ?: 0
+            root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, baseBottom + navBar)
+            root.setOnApplyWindowInsetsListener { v, insets ->
+                val bottom = maxOf(
+                    navBar,
+                    insets.getInsets(
+                        android.view.WindowInsets.Type.navigationBars() or android.view.WindowInsets.Type.ime(),
+                    ).bottom,
+                )
+                v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, baseBottom + bottom)
+                insets
+            }
+        }
+        if (canBlur && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            window.setBackgroundBlurRadius(dp(root.context, 30))
+        }
+    }
 
     fun dp(context: Context, value: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics).toInt()

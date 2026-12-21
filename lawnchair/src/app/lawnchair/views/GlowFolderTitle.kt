@@ -74,7 +74,8 @@ object GlowFolderTitle {
         val viewLp = BaseDragLayer.LayoutParams(width, height).apply {
             customPosition = true
             x = lp.x
-            y = (lp.y - height - dp(folder, GAP_DP)).coerceAtLeast(0)
+            // Never under the status bar or the camera cutout.
+            y = (lp.y - height - dp(folder, GAP_DP)).coerceAtLeast(dragLayer.insets.top)
             this.width = width
             this.height = height
         }
@@ -84,11 +85,12 @@ object GlowFolderTitle {
         if (GlowGlass.animationsEnabled()) {
             view.alpha = 0f
             view.translationY = dp(folder, 10).toFloat()
+            view.pivotX = if (folder.layoutDirection == View.LAYOUT_DIRECTION_RTL) width.toFloat() else 0f
+            view.pivotY = height.toFloat()
             view.scaleX = 0.92f
             view.scaleY = 0.92f
             view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-                .setStartDelay(80)
-                .setDuration(GlowGlass.Motion.MEDIUM - 60)
+                .setDuration(GlowGlass.Motion.FOLDER_MS)
                 .setInterpolator(GlowGlass.Motion.ENTER)
                 .start()
         }
@@ -120,7 +122,8 @@ object GlowFolderTitle {
         view.animate().cancel()
         if (animate && GlowGlass.animationsEnabled()) {
             view.animate().alpha(0f).translationY(dp(folder, 8).toFloat()).scaleX(0.94f).scaleY(0.94f)
-                .setDuration(GlowGlass.Motion.SHORT)
+                .setStartDelay(0)
+                .setDuration(GlowGlass.Motion.FOLDER_MS)
                 .setInterpolator(GlowGlass.Motion.EXIT)
                 .withEndAction { (view.parent as? ViewGroup)?.removeView(view) }
                 .start()
@@ -141,5 +144,5 @@ object GlowFolderTitle {
     }
 
     private fun label(folder: View, title: CharSequence?): CharSequence =
-        if (title.isNullOrBlank()) folder.context.getString(R.string.folder_hint_text) else title
+        if (title.isNullOrBlank()) folder.context.getString(R.string.glow_folder_untitled) else title
 }
