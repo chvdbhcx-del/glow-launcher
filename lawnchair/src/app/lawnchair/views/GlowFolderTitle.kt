@@ -90,8 +90,7 @@ object GlowFolderTitle {
             view.scaleX = 0.92f
             view.scaleY = 0.92f
             view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-                .setStartDelay(80)
-                .setDuration(GlowGlass.Motion.MEDIUM - 60)
+                .setDuration(GlowGlass.Motion.FOLDER_MS)
                 .setInterpolator(GlowGlass.Motion.ENTER)
                 .start()
         }
@@ -123,7 +122,8 @@ object GlowFolderTitle {
         view.animate().cancel()
         if (animate && GlowGlass.animationsEnabled()) {
             view.animate().alpha(0f).translationY(dp(folder, 8).toFloat()).scaleX(0.94f).scaleY(0.94f)
-                .setDuration(GlowGlass.Motion.SHORT)
+                .setStartDelay(0)
+                .setDuration(GlowGlass.Motion.FOLDER_MS)
                 .setInterpolator(GlowGlass.Motion.EXIT)
                 .withEndAction { (view.parent as? ViewGroup)?.removeView(view) }
                 .start()

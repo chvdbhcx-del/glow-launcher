@@ -759,7 +759,20 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     @Override
+    public void setPressed(boolean pressed) {
+        super.setPressed(pressed);
+        // Glow: folder icons sink and bounce under the finger like app icons
+        if (app.lawnchair.views.GlowIconPress.isEnabled()) {
+            Rect preview = new Rect();
+            mBackground.getBounds(preview);
+            app.lawnchair.views.GlowIconPress.setViewPressed(this, pressed,
+                    preview.exactCenterX(), preview.exactCenterY());
+        }
+    }
+
+    @Override
     public void setReorderBounceScale(float scale) {
+        app.lawnchair.views.GlowIconPress.cancelViewScale(this);
         mScaleForReorderBounce = scale;
         super.setScaleX(scale);
         super.setScaleY(scale);

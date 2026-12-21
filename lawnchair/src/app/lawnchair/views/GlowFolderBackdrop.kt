@@ -49,13 +49,15 @@ import java.lang.ref.WeakReference
 object GlowFolderBackdrop {
 
     // Measured on the iOS 26 recording: folder ~220ms, long-press menu ~150ms
-    private const val OPEN_MS = 220L
-    private const val CLOSE_MS = 200L
+    private const val OPEN_MS = GlowGlass.Motion.FOLDER_MS
+    private const val CLOSE_MS = GlowGlass.Motion.FOLDER_MS
     private const val MENU_OPEN_MS = 150L
-    private const val MENU_CLOSE_MS = 140L
+    private const val MENU_CLOSE_MS = GlowGlass.Motion.MENU_CLOSE_MS
     private const val BLUR_DP = 22f
     private const val WALLPAPER_BLUR_DP = 40
-    private const val BLUR_STEPS = 8
+
+    /** The blur radius is updated once it moved by this much (px): smooth, not stepped. */
+    private const val BLUR_MIN_CHANGE_PX = 0.75f
     private const val DIM_ALPHA = 90
     private const val DIM_ALPHA_NO_BLUR = 140
 
@@ -66,7 +68,7 @@ object GlowFolderBackdrop {
     private var animator: ValueAnimator? = null
     private var launcherRef: WeakReference<Launcher>? = null
     private var scrimRef: WeakReference<View>? = null
-    private var lastBlurStep = -1
+    private var lastBlurRadius = -1f
     private val owners = mutableSetOf<Any>()
     private var onHidden = mutableListOf<() -> Unit>()
 
@@ -118,7 +120,7 @@ object GlowFolderBackdrop {
         animator?.cancel()
         animator = null
         progress = 0f
-        lastBlurStep = -1
+        lastBlurRadius = -1f
         launcherRef = null
         scrimRef = null
         owners.clear()
@@ -131,7 +133,7 @@ object GlowFolderBackdrop {
         if (launcherRef?.get() !== launcher) {
             // New launcher instance: start from a clean state
             progress = 0f
-            lastBlurStep = -1
+            lastBlurRadius = -1f
             scrimRef = null
         }
         launcherRef = WeakReference(launcher)
@@ -199,11 +201,13 @@ object GlowFolderBackdrop {
         progress = value
         val canBlur = GlowGlass.canAffordBlur(launcher)
         val dim = ((if (canBlur) DIM_ALPHA else DIM_ALPHA_NO_BLUR) * value).toInt()
-        // The blur radius moves in a few steps: a new RenderEffect every frame is costly
-        val step = if (canBlur) Math.round(value * BLUR_STEPS) else 0
-        val updateBlur = step != lastBlurStep
-        lastBlurStep = step
-        val radius = BLUR_DP * launcher.resources.displayMetrics.density * step / BLUR_STEPS
+        // The blur grows with the motion. It used to move in 8 steps, which showed as the
+        // home screen going out of focus in visible jerks
+        val radius = if (canBlur) BLUR_DP * launcher.resources.displayMetrics.density * value else 0f
+        val updateBlur = lastBlurRadius < 0f ||
+            kotlin.math.abs(radius - lastBlurRadius) >= BLUR_MIN_CHANGE_PX ||
+            (radius < 0.5f) != (lastBlurRadius < 0.5f) || value >= 1f
+        if (updateBlur) lastBlurRadius = radius
         if (value <= 0f) {
             scrim(launcher, create = false)?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }
             scrimRef = null

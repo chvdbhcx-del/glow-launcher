@@ -120,6 +120,20 @@ object GlowGlass {
          * (~0.3%), so the window "settles" into the screen instead of braking on a curve.
          */
         @JvmField val APP_OPEN: Interpolator = GlowSpringInterpolator(0.88f)
+
+        /**
+         * One timing for everything a folder moves: the panel growing out of its icon, the
+         * blurred backdrop and the floating title. They used to run on three clocks (200ms
+         * on a material curve, 220ms and a delayed 280ms on springs) and visibly drifted
+         * apart, which read as a stutter.
+         */
+        const val FOLDER_MS = 260L
+
+        /**
+         * One timing for the long-press menu's way out: the menu, the backdrop and the
+         * lifted icon copy all finish together (the copy used to be cut off mid-move).
+         */
+        const val MENU_CLOSE_MS = 180L
     }
 
     /** Minimum touch target recommended by Android accessibility guidelines. */

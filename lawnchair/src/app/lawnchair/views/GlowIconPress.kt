@@ -106,6 +106,60 @@ object GlowIconPress {
         press.spring.start()
     }
 
+    /** The icon's drawn scale right now (1 when it isn't pressed). */
+    @JvmStatic
+    fun currentScale(view: View): Float {
+        val press = presses[view] ?: return 1f
+        return FastBitmapDrawable.SCALE.get(press.icon)
+    }
+
+    private val viewSprings = WeakHashMap<View, Pair<SpringAnimation, SpringAnimation>>()
+
+    /**
+     * Springs a whole view's scale to [target], keeping the speed of a spring already
+     * running on it. Used for views without an icon drawable (folder icons, icon copies).
+     */
+    @JvmStatic
+    fun springViewScale(view: View, target: Float, stiffness: Float, damping: Float) {
+        val springs = viewSprings.getOrPut(view) {
+            SpringAnimation(view, androidx.dynamicanimation.animation.DynamicAnimation.SCALE_X)
+                .setMinimumVisibleChange(SpringAnimation.MIN_VISIBLE_CHANGE_SCALE) to
+                SpringAnimation(view, androidx.dynamicanimation.animation.DynamicAnimation.SCALE_Y)
+                    .setMinimumVisibleChange(SpringAnimation.MIN_VISIBLE_CHANGE_SCALE)
+        }
+        for (spring in listOf(springs.first, springs.second)) {
+            spring.setSpring(SpringForce(target).setStiffness(stiffness).setDampingRatio(damping))
+            spring.start()
+        }
+    }
+
+    /** Stops a [springViewScale] where it is. */
+    @JvmStatic
+    fun cancelViewScale(view: View) {
+        viewSprings.remove(view)?.let {
+            it.first.cancel()
+            it.second.cancel()
+        }
+    }
+
+    /**
+     * Press feedback for a whole view (folder icons): the same sink and bounce as app
+     * icons. [pivotX] / [pivotY] are the centre of what is drawn as the icon.
+     */
+    @JvmStatic
+    fun setViewPressed(view: View, pressed: Boolean, pivotX: Float, pivotY: Float) {
+        if (!isEnabled()) return
+        val current = viewSprings[view]
+        if (!pressed && current == null && view.scaleX == 1f) return
+        view.pivotX = pivotX
+        view.pivotY = pivotY
+        if (pressed) {
+            springViewScale(view, PRESSED_SCALE, PRESS_STIFFNESS, PRESS_DAMPING)
+        } else {
+            springViewScale(view, 1f, RELEASE_STIFFNESS, RELEASE_DAMPING)
+        }
+    }
+
     /** Snaps the icon back to its size (drag starts, icon recycled). */
     @JvmStatic
     fun cancel(view: View) {
