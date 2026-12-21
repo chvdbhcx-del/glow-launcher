@@ -156,4 +156,5 @@
     <string name="glow_library_move">Переместить в папку</string>
     <string name="glow_library_move_auto">Автоматически</string>
     <string name="glow_library_moved">%1$s → %2$s</string>
+    <string name="glow_folder_untitled">Папка</string>
 </resources>

@@ -280,10 +280,12 @@ public class WidgetsFullSheet extends BaseWidgetSheet
 
         mTabBar = mSearchScrollView.findViewById(R.id.tabs);
         if (mTabBar != null) {
-            mTabBar.setBackground(DrawableTokens.BgWidgetsFullSheet.resolve(getContext()));
+            mTabBar.setBackground(null);
         }
         mSearchBarContainer = mSearchScrollView.findViewById(R.id.search_bar_container);
-        mSearchBarContainer.setBackgroundColor(ColorTokens.ColorBackground.resolveColor(getContext()));
+        // Glow: no flat band behind the search field; the field itself is the only surface,
+        // so the header reads as part of the frosted sheet.
+        mSearchBarContainer.setBackgroundColor(android.graphics.Color.TRANSPARENT);
 
         mSearchBar = mSearchScrollView.findViewById(R.id.widgets_search_bar);
 

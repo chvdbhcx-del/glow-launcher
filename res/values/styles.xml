@@ -312,18 +312,18 @@
     <!-- Glow: the widget picker in the same dark violet glass as Glow's other sheets
          (Customize, Move to folder), whatever the system day/night mode -->
     <style name="WidgetContainerTheme.Glow" parent="WidgetContainerTheme.Dark">
-        <item name="widgetPickerPrimarySurfaceColor">#FF221E2C</item>
-        <item name="widgetPickerSecondarySurfaceColor">#FF2E2A3A</item>
+        <item name="widgetPickerPrimarySurfaceColor">#FF1C1C20</item>
+        <item name="widgetPickerSecondarySurfaceColor">#FF2A2A30</item>
         <item name="widgetPickerTitleColor">#FFFFFFFF</item>
         <item name="widgetPickerDescriptionColor">#B3FFFFFF</item>
         <item name="widgetPickerHeaderAppTitleColor">#FFFFFFFF</item>
         <item name="widgetPickerHeaderAppSubtitleColor">#B3FFFFFF</item>
-        <item name="widgetPickerHeaderBackgroundColor">#FF3A3248</item>
-        <item name="widgetPickerSuggestionsIconBackgroundColor">#FF3A3248</item>
-        <item name="widgetPickerSuggestionsIconColor">#FFE9D5FF</item>
+        <item name="widgetPickerHeaderBackgroundColor">#FF2A2A30</item>
+        <item name="widgetPickerSuggestionsIconBackgroundColor">#FF2A2A30</item>
+        <item name="widgetPickerSuggestionsIconColor">#FFFFFFFF</item>
         <item name="widgetPickerSearchTextColor">#B3FFFFFF</item>
         <item name="widgetPickerTabBackgroundSelected">#FFB14FE8</item>
-        <item name="widgetPickerTabBackgroundUnselected">#FF2E2A3A</item>
+        <item name="widgetPickerTabBackgroundUnselected">#FF2A2A30</item>
         <item name="widgetPickerSelectedTabTextColor">#FFFFFFFF</item>
         <item name="widgetPickerUnselectedTabTextColor">#CCFFFFFF</item>
         <item name="widgetPickerCollapseHandleColor">#66FFFFFF</item>

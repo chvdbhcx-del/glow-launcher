@@ -248,19 +248,7 @@ class GlowSheet(private val activity: Activity) {
         dialog.setContentView(root)
         dialog.setCancelable(cancelable)
         dialog.setCanceledOnTouchOutside(cancelable)
-        dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
-            setGravity(Gravity.BOTTOM)
-            attributes = attributes.apply {
-                dimAmount = 0.3f
-                windowAnimations = android.R.style.Animation_InputMethod
-            }
-            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            if (canBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setBackgroundBlurRadius(dp(30))
-            }
-        }
+        GlowGlass.setUpSheetWindow(dialog, root, 0.3f, canBlur)
         dialog.setOnDismissListener {
             if (open.remove(this)) dismissAction?.invoke()
         }

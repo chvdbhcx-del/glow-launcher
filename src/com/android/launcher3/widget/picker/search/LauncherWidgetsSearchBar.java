@@ -70,7 +70,8 @@ public class LauncherWidgetsSearchBar extends LinearLayout implements WidgetsSea
         super.onFinishInflate();
         mEditText = findViewById(R.id.widgets_search_bar_edit_text);
         mCancelButton = findViewById(R.id.widgets_search_cancel_button);
-        setBackground(DrawableTokens.BgWidgetsSearchbox.resolve(getContext()));
+        // Glow: the picker theme's own field colour, not the Material surface (white in light mode)
+        setBackground(getContext().getDrawable(R.drawable.bg_widgets_searchbox));
 
         FontManager fontManager = FontManager.INSTANCE.get(getContext());
         fontManager.setCustomFont(mEditText, R.id.font_body_medium);

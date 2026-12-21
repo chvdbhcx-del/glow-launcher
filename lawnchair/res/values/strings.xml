@@ -1233,4 +1233,5 @@
     <string name="glow_library_move">Move to folder</string>
     <string name="glow_library_move_auto">Automatic</string>
     <string name="glow_library_moved">%1$s → %2$s</string>
+    <string name="glow_folder_untitled">Folder</string>
 </resources>
