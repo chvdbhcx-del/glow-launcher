@@ -89,6 +89,10 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     private boolean mFreeScroll = false;
 
     private int mFlingThresholdVelocity;
+    // Glow: a page let go of keeps the finger's speed and settles on a spring (iOS paging)
+    private final app.lawnchair.views.GlowSnapInterpolator mGlowSnap =
+            new app.lawnchair.views.GlowSnapInterpolator(SCROLL);
+    private boolean mGlowSnapArmed;
     private int mEasyFlingThresholdVelocity;
     private int mMinFlingVelocity;
     private int mMinSnapVelocity;
@@ -180,7 +184,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
         setHapticFeedbackEnabled(false);
         mIsRtl = Utilities.isRtl(getResources());
 
-        mScroller = new OverScroller(context, SCROLL);
+        mScroller = new OverScroller(context, mGlowSnap);
         mCurrentPage = 0;
         mCurrentScrollOverPage = 0;
 
@@ -1912,6 +1916,13 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     }
 
     private boolean snapToPageWithVelocity(int whichPage, int delta, int velocity) {
+        if (delta != 0 && app.lawnchair.views.GlowGlass.INSTANCE.animationsEnabled()) {
+            // The finger moves the content the other way round from the scroll position
+            float towardTarget = -velocity / (float) delta;
+            int springDuration = mGlowSnap.prepare(towardTarget);
+            mGlowSnapArmed = true;
+            return snapToPage(whichPage, delta, springDuration);
+        }
         int halfScreenSize = mOrientationHandler.getMeasuredSize(this) / 2;
         int duration = 0;
 
@@ -1970,6 +1981,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
 
     protected boolean snapToPage(int whichPage, int delta, int duration, boolean immediate) {
         if (mFirstLayout) {
+            mGlowSnapArmed = false;
             setCurrentPage(whichPage);
             return false;
         }
@@ -1998,6 +2010,8 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
             abortScrollerAnimation(false);
         }
 
+        if (!mGlowSnapArmed) mGlowSnap.useDefault();
+        mGlowSnapArmed = false;
         mScroller.startScroll(mOrientationHandler.getPrimaryScroll(this), 0, delta, 0, duration);
         updatePageIndicator();
 

@@ -86,8 +86,9 @@ class GlowAppLibraryView @JvmOverloads constructor(
         adapter = tilesAdapter
         itemAnimator = null
         isVerticalScrollBarEnabled = false
-        overScrollMode = OVER_SCROLL_NEVER
         clipToPadding = false
+        // iOS-like glide and elastic ends
+        app.lawnchair.views.GlowScroll.apply(this)
         // No built-in fading edge: with clipToPadding=false it fades at the padding line and
         // leaves a hard band below it. The library masks the true edges itself (drawChild).
         isVerticalFadingEdgeEnabled = false
@@ -599,7 +600,7 @@ class GlowAppLibraryView @JvmOverloads constructor(
             this.layoutManager = layoutManager
             itemAnimator = null
             isVerticalScrollBarEnabled = false
-            overScrollMode = OVER_SCROLL_NEVER
+            app.lawnchair.views.GlowScroll.apply(this)
             clipToPadding = false
             isVerticalFadingEdgeEnabled = true
             setFadingEdgeLength(dp(32))

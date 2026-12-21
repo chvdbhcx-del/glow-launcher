@@ -245,4 +245,10 @@
         <item name="android:textColorSecondary">#B3FFFFFF</item>
         <item name="android:textColorTertiary">#80FFFFFF</item>
     </style>
+    <!-- Glow bottom sheets: slide in and out on the iOS sheet curve -->
+    <style name="GlowSheetAnimation">
+        <item name="android:windowEnterAnimation">@anim/glow_sheet_enter</item>
+        <item name="android:windowExitAnimation">@anim/glow_sheet_exit</item>
+    </style>
+
 </resources>

@@ -434,8 +434,13 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
         return true;
     }
 
+    // Glow: the release speed, in open/close progress per second, for a spring settle
+    private float mGlowReleaseVelocity;
+
     @Override
     public void onDragEnd(float velocity) {
+        mGlowReleaseVelocity = Math.signum(mToTranslationShift - mFromTranslationShift)
+                * velocity * 1000f / Math.max(1f, getShiftRange());
         float successfulShiftThreshold = mActivityContext.getDeviceProfile().getDeviceProperties().isTablet()
                 ? TABLET_BOTTOM_SHEET_SUCCESS_TRANSITION_PROGRESS : SUCCESS_TRANSITION_PROGRESS;
         if ((mSwipeDetector.isFling(velocity) && velocity > 0)
@@ -447,6 +452,14 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
             close(true);
         } else {
             ValueAnimator animator = mOpenCloseAnimation.getAnimationPlayer();
+            if (app.lawnchair.views.GlowGlass.INSTANCE.animationsEnabled()) {
+                // Glow: springs back with the finger's speed, like an iOS sheet
+                app.lawnchair.views.GlowSpring.play(getContext(), animator,
+                        mOpenCloseAnimation.getProgressFraction(),
+                        mToTranslationShift == TRANSLATION_SHIFT_OPENED ? 1 : 0,
+                        mGlowReleaseVelocity);
+                return;
+            }
             animator.setInterpolator(Interpolators.DECELERATE);
             animator.setFloatValues(
                     mOpenCloseAnimation.getProgressFraction(),
@@ -486,6 +499,14 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
             animator.setInterpolator(getIdleInterpolator());
         } else {
             animator = mOpenCloseAnimation.getAnimationPlayer();
+            if (app.lawnchair.views.GlowGlass.INSTANCE.animationsEnabled()) {
+                // Glow: flung away, the sheet keeps the finger's speed (spring, no new curve)
+                animator.addListener(AnimatorListeners.forEndCallback(this::onCloseComplete));
+                app.lawnchair.views.GlowSpring.play(getContext(), animator,
+                        mOpenCloseAnimation.getProgressFraction(), mScrollEndProgress,
+                        mGlowReleaseVelocity);
+                return;
+            }
             animator.setInterpolator(mScrollInterpolator);
             animator.setDuration(mScrollDuration);
             mOpenCloseAnimation.getAnimationPlayer().setFloatValues(
